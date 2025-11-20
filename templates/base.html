@@ -1,0 +1,362 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SurVolley - Gestión de Voleibol{% endblock %}</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            font-family: 'Poppins', sans-serif;
+        }
+        
+        body {
+            background-color: #f5f5f5;
+        }
+        
+        .sidebar {
+            background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+            min-height: 100vh;
+            position: fixed;
+            width: 250px;
+            overflow-y: auto;
+            transition: transform 0.3s ease-in-out;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .main-content {
+            margin-left: 250px;
+            min-height: 100vh;
+            transition: margin-left 0.3s ease-in-out;
+        }
+        
+        .nav-item {
+            padding: 14px 20px;
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            transition: all 0.3s;
+            border-left: 3px solid transparent;
+            margin-bottom: 2px;
+        }
+        
+        .nav-item:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-left-color: #60a5fa;
+            color: white;
+        }
+        
+        .nav-item.active {
+            background-color: rgba(255, 255, 255, 0.15);
+            border-left-color: #60a5fa;
+            color: white;
+        }
+        
+        .nav-item i {
+            margin-right: 12px;
+            width: 20px;
+            text-align: center;
+        }
+        
+        /* RESPONSIVO PARA MÓVILES */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            
+            .sidebar.open {
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+            
+            .overlay {
+                display: none;
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background-color: rgba(0, 0, 0, 0.5);
+                z-index: 999;
+            }
+            
+            .overlay.show {
+                display: block;
+            }
+        }
+    </style>
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    {% if user.is_authenticated %}
+    <!-- USUARIO AUTENTICADO - Mostrar sidebar y contenido -->
+    
+    <!-- Overlay para cerrar sidebar en móviles -->
+    <div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+    
+    <div class="flex">
+        <!-- Sidebar - DINÁMICO SEGÚN EL USUARIO -->
+        <div class="sidebar" id="sidebar">
+            <!-- Header fijo -->
+            <div class="p-6 border-b border-blue-400 flex-shrink-0">
+                <h1 class="text-white text-2xl font-bold flex items-center">
+                    <img src="{% static 'img/logo.png' %}" alt="Logo SurVolley" class="h-16 w-16">
+                    <span>Sur Volley</span>
+                </h1>
+            </div>
+            
+            <!-- Navegación con scroll -->
+            <nav class="py-2 flex-1 overflow-y-auto">
+                <!-- MENÚ PARA DIRECTIVA -->
+                {% if is_directiva and not is_admin %}
+                    <a href="{% url 'directiva:dashboard_directiva' %}" class="nav-item {% if request.resolver_match.view_name == 'directiva:dashboard_directiva' %}active{% endif %}">
+                        <i class="fas fa-chart-line"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    
+                    <a href="{% url 'directiva:lista_jugadores' %}" class="nav-item {% if 'jugadores' in request.resolver_match.view_name %}active{% endif %}">
+                        <i class="fas fa-users"></i>
+                        <span>Jugadores</span>
+                    </a>
+                    
+                    <a href="{% url 'directiva:lista_eventos' %}" class="nav-item {% if 'eventos' in request.resolver_match.view_name %}active{% endif %}">
+                        <i class="fas fa-calendar-alt"></i>
+                        <span>Eventos</span>
+                    </a>
+                    
+                    <a href="{% url 'directiva:lista_nominas' %}" class="nav-item {% if 'nominas' in request.resolver_match.view_name %}active{% endif %}">
+                        <i class="fas fa-file-invoice-dollar"></i>
+                        <span>Nóminas</span>
+                    </a>
+                    
+                    <a href="{% url 'directiva:lista_asistencias' %}" class="nav-item {% if 'asistencias' in request.resolver_match.view_name %}active{% endif %}">
+                        <i class="fas fa-clipboard-check"></i>
+                        <span>Asistencias</span>
+                    </a>
+                
+                <!-- MENÚ PARA ADMINISTRATIVO (ADMIN UNIFICADO) -->
+                {% elif is_administrativo %}
+                    <!-- Dashboard único del admin -->
+                    <a href="{% url 'administrativo:dashboard_administrativo' %}" class="nav-item {% if request.resolver_match.view_name == 'administrativo:dashboard_administrativo' %}active{% endif %}">
+                        <i class="fas fa-tachometer-alt"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    
+                    <!-- Separador -->
+                    <div class="mt-6 mb-3 px-4">
+                        <div class="border-t border-blue-400 opacity-30"></div>
+                        <div class="mt-3 text-blue-200 text-xs font-semibold uppercase tracking-wider">Gestión Administrativa</div>
+                    </div>
+                    
+                    <!-- Funcionalidades propias del admin -->
+                    <a href="{% url 'administrativo:gestion_certificados' %}" class="nav-item {% if 'certificados' in request.resolver_match.view_name %}active{% endif %}">
+                        <i class="fas fa-certificate"></i>
+                        <span>Certificados</span>
+                    </a>
+                    
+                    <a href="{% url 'administrativo:gestion_personas' %}" class="nav-item {% if 'personas' in request.resolver_match.view_name %}active{% endif %}">
+                        <i class="fas fa-users"></i>
+                        <span>Gestión Jugadores</span>
+                    </a>
+                    
+                    <!-- Separador -->
+                    <div class="mt-6 mb-3 px-4">
+                        <div class="border-t border-blue-400 opacity-30"></div>
+                        <div class="mt-3 text-blue-200 text-xs font-semibold uppercase tracking-wider">Funciones de Entrenador</div>
+                    </div>
+                    
+                    <!-- Funcionalidades del entrenador -->
+                    <a href="{% url 'entrenador:eventos_list' %}" class="nav-item {% if 'entrenador' in request.resolver_match.namespace and 'evento' in request.resolver_match.view_name %}active{% endif %}">
+                        <i class="fas fa-calendar-alt"></i>
+                        <span>Eventos</span>
+                    </a>
+                    
+                    <a href="{% url 'entrenador:checkin_evento' %}" class="nav-item {% if 'checkin' in request.resolver_match.view_name %}active{% endif %}">
+                        <i class="fas fa-clipboard-check"></i>
+                        <span>Check-in Asistencia</span>
+                    </a>
+                    
+                    <a href="{% url 'entrenador:nominas_list' %}" class="nav-item {% if 'entrenador' in request.resolver_match.namespace and 'nominas' in request.resolver_match.view_name %}active{% endif %}">
+                        <i class="fas fa-file-invoice-dollar"></i>
+                        <span>Gestión Nóminas</span>
+                    </a>
+                    
+                    <!-- Separador -->
+                    <div class="mt-6 mb-3 px-4">
+                        <div class="border-t border-blue-400 opacity-30"></div>
+                        <div class="mt-3 text-blue-200 text-xs font-semibold uppercase tracking-wider">Reportes Directiva</div>
+                    </div>
+                    
+                    <!-- Funcionalidades de directiva (solo lectura) -->
+                    <a href="{% url 'directiva:lista_jugadores' %}" class="nav-item {% if 'directiva' in request.resolver_match.namespace and 'jugadores' in request.resolver_match.view_name %}active{% endif %}">
+                        <i class="fas fa-users"></i>
+                        <span>Reportes Jugadores</span>
+                    </a>
+                    
+                    <a href="{% url 'directiva:lista_eventos' %}" class="nav-item {% if 'directiva' in request.resolver_match.namespace and 'eventos' in request.resolver_match.view_name %}active{% endif %}">
+                        <i class="fas fa-calendar-alt"></i>
+                        <span>Reportes Eventos</span>
+                    </a>
+                    
+                    <a href="{% url 'directiva:lista_asistencias' %}" class="nav-item {% if 'directiva' in request.resolver_match.namespace and 'asistencias' in request.resolver_match.view_name %}active{% endif %}">
+                        <i class="fas fa-clipboard-check"></i>
+                        <span>Reportes Asistencias</span>
+                    </a>
+                
+                <!-- MENÚ PARA ENTRENADOR -->
+                {% elif is_entrenador %}
+                    <a href="{% url 'entrenador:dashboard_entrenador' %}" class="nav-item {% if request.resolver_match.view_name == 'entrenador:dashboard_entrenador' %}active{% endif %}">
+                        <i class="fas fa-chart-line"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    
+                    <a href="{% url 'entrenador:eventos_list' %}" class="nav-item {% if 'evento' in request.resolver_match.view_name %}active{% endif %}">
+                        <i class="fas fa-calendar-alt"></i>
+                        <span>Eventos</span>
+                    </a>
+                    
+                    <a href="{% url 'entrenador:checkin_evento' %}" class="nav-item {% if 'checkin' in request.resolver_match.view_name %}active{% endif %}">
+                        <i class="fas fa-clipboard-check"></i>
+                        <span>Asistencia</span>
+                    </a>
+                    
+                    <a href="{% url 'entrenador:nominas_list' %}" class="nav-item {% if 'nominas' in request.resolver_match.view_name %}active{% endif %}">
+                        <i class="fas fa-file-invoice-dollar"></i>
+                        <span>Nóminas</span>
+                    </a>
+                {% endif %}
+            </nav>
+            
+            <!-- Botón de cerrar sesión fijo en la parte inferior -->
+            <div class="border-t border-blue-400 flex-shrink-0">
+                <a href="{% url 'cuentas:logout' %}" class="nav-item">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Cerrar sesión</span>
+                </a>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="main-content w-full">
+            <!-- Header -->
+            <div class="bg-blue-800 border-b border-gray-200 p-4 flex justify-between items-center shadow-sm">
+                <!-- Botón hamburguesa solo en móviles -->
+                <button onclick="toggleSidebar()" class="md:hidden text-white mr-4">
+                    <i class="fas fa-bars text-2xl"></i>
+                </button>
+                
+                <div>
+                    <h2 class="text-white font-semibold">
+                        {% block page_title %}{% endblock %}
+                    </h2>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span class="text-white">
+                        <i class="fas fa-user-circle mr-2"></i>
+                        {{ request.user.get_full_name|default:request.user.username }}
+                    </span>
+                </div>
+            </div>
+            
+            <!-- Contenido -->
+            <div class="p-6">
+                <!-- Mensajes -->
+                {% if messages %}
+                <div class="mb-6">
+                    {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} p-4 rounded-lg mb-3 flex justify-between items-center {% if message.tags == 'success' %}bg-green-100 text-green-800 border border-green-300{% elif message.tags == 'error' %}bg-red-100 text-red-800 border border-red-300{% elif message.tags == 'warning' %}bg-yellow-100 text-yellow-800 border border-yellow-300{% else %}bg-blue-100 text-blue-800 border border-blue-300{% endif %}">
+                        <span>{{ message }}</span>
+                        <button onclick="this.parentElement.remove();" class="text-lg">×</button>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+    </div>
+
+
+    {% else %}
+    <!-- USUARIO NO AUTENTICADO - Mostrar solo login -->
+    <div class="flex items-center justify-center min-h-screen bg-gradient-to-r from-blue-600 to-blue-800">
+        <div class="w-full max-w-md">
+            <!-- Logo -->
+            <div class="text-center mb-8">
+                <div class="inline-block bg-white p-2 rounded-full mb-4">
+                    <img src="{% static 'img/logo.png' %}" alt="Logo SurVolley" class="h-16 w-16">
+                </div>
+                <h1 class="text-white text-3xl font-bold">SurVolley</h1>
+                <p class="text-blue-100 mt-2">Sistema de Gestión de Voleibol</p>
+            </div>
+            
+            <!-- Formulario -->
+            <div class="bg-white rounded-lg shadow-lg p-8">
+                {% if messages %}
+                <div class="mb-4">
+                    {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} p-3 rounded text-sm mb-2 {% if message.tags == 'error' %}bg-red-100 text-red-800 border border-red-300{% else %}bg-blue-100 text-blue-800 border border-blue-300{% endif %}">
+                        {{ message }}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                
+                {% block login_content %}{% endblock %}
+            </div>
+            
+            <!-- Footer -->
+            <div class="text-center mt-6 text-blue-100">
+                <p class="text-sm">&copy; 2025 SurVolley. Todos los derechos reservados.</p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- JavaScript para el menú responsivo -->
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('overlay');
+            sidebar.classList.toggle('open');
+            overlay.classList.toggle('show');
+        }
+        
+        function closeSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('overlay');
+            sidebar.classList.remove('open');
+            overlay.classList.remove('show');
+        }
+        
+        // Cerrar sidebar al hacer clic en un enlace (solo en móviles)
+        document.querySelectorAll('.nav-item').forEach(link => {
+            link.addEventListener('click', () => {
+                if (window.innerWidth < 768) {
+                    closeSidebar();
+                }
+            });
+        });
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

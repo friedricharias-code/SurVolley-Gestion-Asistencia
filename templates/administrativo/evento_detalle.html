@@ -1,0 +1,167 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ evento.nombre }} - Sur Volley{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-6">
+    <!-- Header con información del evento -->
+    <div class="bg-white p-6 rounded-lg shadow-lg">
+        <div class="flex items-center justify-between mb-4">
+            <a href="{% url 'administrativo:eventos_list' %}" 
+               class="text-gray-600 hover:text-gray-800">
+                <i class="fas fa-arrow-left text-xl"></i>
+            </a>
+            <div class="flex gap-2">
+                <a href="{% url 'administrativo:evento_editar' evento.id %}" 
+                   class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors">
+                    <i class="fas fa-edit mr-2"></i>Editar
+                </a>
+            </div>
+        </div>
+
+        <div class="flex items-start">
+            <div class="flex-shrink-0 w-16 h-16 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center mr-4 shadow-lg">
+                {% if evento.tipo == 'E' %}
+                    <i class="fas fa-dumbbell text-white text-2xl"></i>
+                {% elif evento.tipo == 'P' %}
+                    <i class="fas fa-trophy text-white text-2xl"></i>
+                {% elif evento.tipo == 'T' %}
+                    <i class="fas fa-medal text-white text-2xl"></i>
+                {% else %}
+                    <i class="fas fa-users text-white text-2xl"></i>
+                {% endif %}
+            </div>
+            <div class="flex-1">
+                <h1 class="text-3xl font-bold text-gray-800 mb-2">{{ evento.nombre }}</h1>
+                <div class="flex flex-wrap gap-2 mb-4">
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold bg-blue-100 text-blue-800">
+                        {{ evento.get_tipo_display }}
+                    </span>
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold bg-purple-100 text-purple-800">
+                        {{ evento.categoria }}
+                    </span>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-gray-600">
+                    <div class="flex items-center">
+                        <i class="far fa-calendar text-blue-500 mr-2"></i>
+                        <span>{{ evento.fecha|date:"d/m/Y" }}</span>
+                    </div>
+                    <div class="flex items-center">
+                        <i class="far fa-clock text-blue-500 mr-2"></i>
+                        <span>{{ evento.hora|time:"H:i" }} hrs</span>
+                    </div>
+                    <div class="flex items-center">
+                        <i class="fas fa-map-marker-alt text-blue-500 mr-2"></i>
+                        <span>{{ evento.ubicacion }}</span>
+                    </div>
+                </div>
+
+                {% if evento.descripcion %}
+                <div class="mt-4 p-4 bg-gray-50 rounded-lg">
+                    <p class="text-sm text-gray-700">{{ evento.descripcion }}</p>
+                </div>
+                {% endif %}
+
+                <div class="mt-4 text-xs text-gray-500">
+                    <p>Creado por: {{ evento.creado_por.get_full_name|default:evento.creado_por.username }}</p>
+                    {% if evento.responsable %}
+                    <p>Responsable: {{ evento.responsable.get_full_name|default:evento.responsable.username }}</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Estadísticas de asistencia -->
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <div class="bg-white p-4 rounded-lg shadow text-center">
+            <p class="text-sm text-gray-600 mb-1">Total</p>
+            <p class="text-3xl font-bold text-gray-800">{{ total_jugadores }}</p>
+        </div>
+        <div class="bg-green-50 p-4 rounded-lg shadow text-center border border-green-200">
+            <p class="text-sm text-green-600 mb-1">Presentes</p>
+            <p class="text-3xl font-bold text-green-700">{{ presentes }}</p>
+        </div>
+        <div class="bg-red-50 p-4 rounded-lg shadow text-center border border-red-200">
+            <p class="text-sm text-red-600 mb-1">Ausentes</p>
+            <p class="text-3xl font-bold text-red-700">{{ ausentes }}</p>
+        </div>
+        <div class="bg-yellow-50 p-4 rounded-lg shadow text-center border border-yellow-200">
+            <p class="text-sm text-yellow-600 mb-1">Justificados</p>
+            <p class="text-3xl font-bold text-yellow-700">{{ justificados }}</p>
+        </div>
+        <div class="bg-blue-50 p-4 rounded-lg shadow text-center border border-blue-200">
+            <p class="text-sm text-blue-600 mb-1">Asistencia</p>
+            <p class="text-3xl font-bold text-blue-700">{{ porcentaje_asistencia }}%</p>
+        </div>
+    </div>
+
+    <!-- Lista de asistencias -->
+    <div class="bg-white p-6 rounded-lg shadow-lg">
+        <h2 class="text-xl font-bold text-gray-800 mb-4">Lista de Asistencia</h2>
+        
+        {% if asistencias %}
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">#</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Jugador</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Estado</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase hidden md:table-cell">Observación</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for asistencia in asistencias %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-4 py-3 whitespace-nowrap">
+                            <div class="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-white text-sm font-bold">
+                                {{ asistencia.jugador.numero }}
+                            </div>
+                        </td>
+                        <td class="px-4 py-3">
+                            <div class="text-sm font-medium text-gray-900">
+                                {{ asistencia.jugador.user.get_full_name }}
+                            </div>
+                        </td>
+                        <td class="px-4 py-3 whitespace-nowrap">
+                            {% if asistencia.estado == 'A' %}
+                            <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                                <i class="fas fa-check mr-1"></i>Asiste
+                            </span>
+                            {% elif asistencia.estado == 'F' %}
+                            <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">
+                                <i class="fas fa-times mr-1"></i>Falta
+                            </span>
+                            {% elif asistencia.estado == 'J' %}
+                            <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">
+                                <i class="fas fa-file-medical mr-1"></i>Justificado
+                            </span>
+                            {% else %}
+                            <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">
+                                Sin marcar
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3 text-sm text-gray-500 hidden md:table-cell">
+                            {% if asistencia.observacion %}
+                                {{ asistencia.observacion|truncatewords:10 }}
+                            {% else %}
+                                <span class="text-gray-400">-</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-8 text-gray-500">
+            <i class="fas fa-users text-4xl mb-2"></i>
+            <p>No hay jugadores registrados para este evento</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

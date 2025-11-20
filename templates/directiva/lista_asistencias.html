@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+
+{% block title %}Lista de Asistencias - Directiva - SurVolley{% endblock %}
+
+{% block content %}
+<div class="bg-white p-6 rounded-lg shadow">
+    <!-- Encabezado -->
+    <div class="flex justify-between items-center mb-6">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-800">Registro de Asistencias</h1>
+            <p class="text-gray-600 mt-2">Gestión y exportación de asistencias</p>
+        </div>
+        <div class="flex space-x-3">
+            <a href="{% url 'directiva:exportar_asistencias_pdf' %}{% if evento_filtro %}?evento={{ evento_filtro }}{% endif %}{% if estado_filtro %}&estado={{ estado_filtro }}{% endif %}" 
+               class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg flex items-center">
+                <i class="fas fa-file-pdf mr-2"></i>
+                Exportar PDF
+            </a>
+            <a href="{% url 'directiva:exportar_asistencias_excel' %}{% if evento_filtro %}?evento={{ evento_filtro }}{% endif %}{% if estado_filtro %}&estado={{ estado_filtro }}{% endif %}" 
+               class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg flex items-center">
+                <i class="fas fa-file-excel mr-2"></i>
+                Exportar Excel
+            </a>
+        </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="mb-6 bg-gray-50 p-4 rounded-lg">
+        <form method="GET" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Evento</label>
+                <select name="evento" class="w-full border border-gray-300 rounded-lg px-4 py-2">
+                    <option value="">Todos los eventos</option>
+                    {% for ev in eventos %}
+                    <option value="{{ ev.id }}" {% if evento_filtro == ev.id|stringformat:"s" %}selected{% endif %}>
+                        {{ ev.nombre }} - {{ ev.fecha|date:"d/m/Y" }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Estado</label>
+                <select name="estado" class="w-full border border-gray-300 rounded-lg px-4 py-2">
+                    <option value="">Todos</option>
+                    {% for code, nombre in estados %}
+                    <option value="{{ code }}" {% if estado_filtro == code %}selected{% endif %}>
+                        {{ nombre }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="flex items-end space-x-2">
+                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg flex-1">
+                    <i class="fas fa-filter mr-2"></i>Filtrar
+                </button>
+                {% if evento_filtro or estado_filtro %}
+                <a href="{% url 'directiva:lista_asistencias' %}" class="bg-gray-500 hover:bg-gray-600 text-white px-6 py-2 rounded-lg">
+                    <i class="fas fa-times"></i>
+                </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- Tabla de asistencias -->
+    <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-50">
+                <tr>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Jugador</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Categoría</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Evento</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fecha</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Motivo</th>
+                </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200">
+                {% for asistencia in asistencias %}
+                <tr class="hover:bg-gray-50">
+                    <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ asistencia.jugador.user.get_full_name }}</td>
+                    <td class="px-6 py-4 text-sm text-gray-500">{{ asistencia.jugador.categoria }}</td>
+                    <td class="px-6 py-4 text-sm text-gray-500">{{ asistencia.evento.nombre }}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ asistencia.evento.fecha|date:"d/m/Y" }}</td>
+                    <td class="px-6 py-4 text-sm text-gray-500">
+                        {% if asistencia.estado %}
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
+                            {% if asistencia.estado == 'A' %}bg-green-100 text-green-800
+                            {% elif asistencia.estado == 'F' %}bg-red-100 text-red-800
+                            {% else %}bg-yellow-100 text-yellow-800{% endif %}">
+                            {{ asistencia.get_estado_display }}
+                        </span>
+                        {% else %}
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">
+                            Sin marcar
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td class="px-6 py-4 text-sm text-gray-500">
+                        {{ asistencia.get_motivo_display|default:"-" }}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="px-6 py-4 text-center text-gray-500">
+                        No hay asistencias registradas
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Estadísticas -->
+    <div class="mt-6 bg-gray-50 p-4 rounded-lg">
+        <p class="text-sm text-gray-600">
+            <strong>Total de asistencias:</strong> {{ asistencias.count }}
+        </p>
+    </div>
+</div>
+{% endblock %}
+

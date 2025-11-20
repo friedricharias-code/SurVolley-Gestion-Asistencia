@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}Eliminar Jugador - Sur Volley{% endblock %}
+{% block page_title %}Confirmar Eliminación{% endblock %}
+
+{% block content %}
+
+<div class="bg-white rounded-lg shadow p-6 max-w-md mx-auto">
+  <div class="text-center mb-6">
+    <i class="fas fa-exclamation-triangle text-6xl text-red-500 mb-4"></i>
+    <h3 class="text-xl font-bold mb-2">¿Estás seguro?</h3>
+    <p class="text-gray-600 mb-2">Estás a punto de <strong>eliminar permanentemente</strong> al jugador:</p>
+    <p class="font-semibold text-lg mt-2">{{ jugador.user.get_full_name }} (#{{ jugador.numero }})</p>
+    <p class="text-red-600 text-sm mt-4 font-semibold">⚠️ Esta acción no se puede deshacer. El jugador y todos sus datos asociados serán eliminados de la base de datos.</p>
+  </div>
+  
+  <form method="post" class="flex gap-3">
+    {% csrf_token %}
+    <button type="submit" class="flex-1 bg-red-600 hover:bg-red-700 text-white px-6 py-2 rounded-lg font-semibold">
+      Sí, Eliminar Permanentemente
+    </button>
+    <a href="{% url 'administrativo:gestion_personas' %}" class="flex-1 text-center bg-gray-200 hover:bg-gray-300 px-6 py-2 rounded-lg font-semibold">
+      Cancelar
+    </a>
+  </form>
+</div>
+
+{% endblock %}

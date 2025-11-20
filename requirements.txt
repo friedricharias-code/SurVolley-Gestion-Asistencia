@@ -1,0 +1,8 @@
+Django==4.1.13
+mysqlclient==2.2.0
+reportlab==4.0.7
+openpyxl==3.1.2
+Pillow==10.1.0
+djangorestframework==3.14.0
+drf-yasg==1.21.7
+

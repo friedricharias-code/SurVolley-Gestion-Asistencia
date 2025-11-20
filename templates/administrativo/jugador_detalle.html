@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}Detalle Jugador - Sur Volley{% endblock %}
+{% block page_title %}Detalle del Jugador{% endblock %}
+
+{% block content %}
+
+<div class="bg-white rounded-lg shadow p-6 max-w-2xl mx-auto">
+  <div class="flex items-center justify-between mb-6">
+    <h3 class="text-xl font-bold">Información del Jugador</h3>
+    <span class="text-4xl font-bold text-blue-600">#{{ jugador.numero }}</span>
+  </div>
+  
+  <div class="grid grid-cols-2 gap-4 mb-6">
+    <div>
+      <p class="text-sm text-gray-600">Nombre completo</p>
+      <p class="font-semibold">{{ jugador.user.get_full_name }}</p>
+    </div>
+    <div>
+      <p class="text-sm text-gray-600">RUT</p>
+      <p class="font-semibold">{{ jugador.rut|default:"N/A" }}</p>
+    </div>
+    <div>
+      <p class="text-sm text-gray-600">Categoría</p>
+      <p class="font-semibold">{{ jugador.categoria.nombre|default:"Sin categoría" }}</p>
+    </div>
+    <div>
+      <p class="text-sm text-gray-600">Teléfono</p>
+      <p class="font-semibold">{{ jugador.telefono|default:"N/A" }}</p>
+    </div>
+    <div>
+      <p class="text-sm text-gray-600">Email</p>
+      <p class="font-semibold">{{ jugador.user.email|default:"N/A" }}</p>
+    </div>
+    <div>
+      <p class="text-sm text-gray-600">Fecha de Nacimiento</p>
+      <p class="font-semibold">{{ jugador.fecha_nacimiento|date:"d/m/Y"|default:"N/A" }}</p>
+    </div>
+  </div>
+  
+  <div class="bg-gray-50 rounded-lg p-4 mb-6">
+    <h4 class="font-semibold mb-3">Estadísticas</h4>
+    <div class="grid grid-cols-2 gap-4">
+      <div>
+        <p class="text-sm text-gray-600">Total Asistencias</p>
+        <p class="text-2xl font-bold text-green-600">{{ total_asistencias }}</p>
+      </div>
+      <div>
+        <p class="text-sm text-gray-600">Eventos Participados</p>
+        <p class="text-2xl font-bold text-blue-600">{{ total_eventos }}</p>
+      </div>
+    </div>
+  </div>
+  
+  <div class="flex gap-3">
+    <a href="{% url 'administrativo:gestion_personas' %}" class="bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg">Volver</a>
+    <a href="{% url 'administrativo:jugador_editar' jugador.id %}" class="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded-lg">Editar</a>
+    <a href="{% url 'administrativo:jugador_eliminar' jugador.id %}" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg">Eliminar</a>
+  </div>
+</div>
+
+{% endblock %}

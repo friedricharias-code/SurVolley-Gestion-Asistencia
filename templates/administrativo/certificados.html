@@ -1,0 +1,325 @@
+{% extends 'base.html' %}
+{% block title %}Gestión de Certificados - Sur Volley{% endblock %}
+{% block page_title %}Gestión de Certificados{% endblock %}
+
+{% block content %}
+{% csrf_token %}
+
+<!-- Buscador -->
+<div class="bg-white rounded-lg shadow p-4 mb-6">
+  <form method="get" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+    <div class="sm:col-span-2">
+      <label class="block text-sm font-semibold text-gray-700 mb-1">Buscar Jugador</label>
+      <input type="text" name="q" value="{{ filtros.q }}" placeholder="Nombre, RUT, número..." 
+             class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+    </div>
+    <div>
+      <label class="block text-sm font-semibold text-gray-700 mb-1">Categoría</label>
+      <select name="categoria" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+        <option value="">Todas</option>
+        {% for cat in categorias %}
+          <option value="{{ cat.id }}" {% if filtros.categoria == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.nombre }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="flex items-end gap-2">
+      <button class="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-semibold">Buscar</button>
+      <a href="{% url 'administrativo:gestion_certificados' %}" class="bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg">Limpiar</a>
+    </div>
+  </form>
+</div>
+
+<!-- Opciones de certificados masivos -->
+<div class="bg-white rounded-lg shadow p-4 mb-6">
+  <h3 class="text-lg font-semibold mb-4">Certificados Masivos</h3>
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <!-- Certificados masivos de pertenencia -->
+    <div class="border border-gray-200 rounded-lg p-4">
+      <h4 class="font-semibold text-blue-600 mb-2">Certificados de Pertenencia Masivos</h4>
+      <p class="text-sm text-gray-600 mb-3">Genera certificados de pertenencia para múltiples jugadores seleccionados.</p>
+      <button onclick="generarCertificadosMasivos('pertenencia')" 
+              class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-semibold w-full">
+        <i class="fas fa-id-card mr-2"></i>Generar Masivos
+      </button>
+    </div>
+    
+    <!-- Certificados masivos de participación -->
+    <div class="border border-gray-200 rounded-lg p-4">
+      <h4 class="font-semibold text-purple-600 mb-2">Certificados de Participación por Evento</h4>
+      <p class="text-sm text-gray-600 mb-3">Selecciona un evento y genera certificados para todos los jugadores de ese evento.</p>
+      <button onclick="abrirModalEventoMasivo()" 
+              class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg font-semibold w-full">
+        <i class="fas fa-trophy mr-2"></i>Generar por Evento
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Lista de jugadores para generar certificados -->
+<div class="bg-white rounded-lg shadow overflow-hidden">
+  <div class="px-4 py-3 bg-gray-50 border-b flex justify-between items-center">
+    <h3 class="font-semibold">Jugadores - Generar Certificados</h3>
+    <div class="flex gap-2">
+      <button onclick="seleccionarTodos()" class="bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded text-sm">
+        <i class="fas fa-check-square mr-1"></i>Seleccionar Todos
+      </button>
+      <button onclick="deseleccionarTodos()" class="bg-gray-600 hover:bg-gray-700 text-white px-3 py-1 rounded text-sm">
+        <i class="fas fa-square mr-1"></i>Deseleccionar Todos
+      </button>
+    </div>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="min-w-full">
+      <thead class="bg-gray-50">
+        <tr class="text-left text-xs text-gray-600">
+          <th class="px-3 py-2">
+            <input type="checkbox" id="selectAll" onchange="toggleSelectAll()" class="rounded">
+          </th>
+          <th class="px-3 py-2">ID</th>
+          <th class="px-3 py-2">Nombre</th>
+          <th class="px-3 py-2">RUT</th>
+          <th class="px-3 py-2">Categoría</th>
+          <th class="px-3 py-2">Estado</th>
+          <th class="px-3 py-2">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for jugador in jugadores %}
+        <tr class="border-b hover:bg-gray-50">
+          <td class="px-3 py-2">
+            <input type="checkbox" name="jugadores" value="{{ jugador.id }}" class="jugador-checkbox rounded">
+          </td>
+          <td class="px-3 py-2 text-sm font-bold">#{{ jugador.id }}</td>
+          <td class="px-3 py-2 text-sm font-medium">{{ jugador.nombre }}</td>
+          <td class="px-3 py-2 text-sm">{{ jugador.rut }}</td>
+          <td class="px-3 py-2 text-sm">{{ jugador.categoria }}</td>
+          <td class="px-3 py-2">
+            {% if jugador.activo %}
+              <span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded">Activo</span>
+            {% else %}
+              <span class="bg-gray-100 text-gray-800 text-xs px-2 py-1 rounded">Inactivo</span>
+            {% endif %}
+          </td>
+          <td class="px-3 py-2">
+            <div class="flex flex-col sm:flex-row gap-2">
+              <a href="{% url 'administrativo:certificado_pertenencia' jugador.id %}" 
+                 target="_blank"
+                 class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-xs font-semibold flex items-center justify-center gap-1">
+                <i class="fas fa-id-card"></i>
+                <span>Pertenencia</span>
+              </a>
+              <button type="button"
+                    data-jugador-id="{{ jugador.id }}"
+                    data-jugador-nombre="{{ jugador.nombre }}"
+                    onclick="abrirModalDesdeBoton(this)"
+                      class="bg-purple-600 hover:bg-purple-700 text-white px-3 py-1 rounded text-xs font-semibold flex items-center justify-center gap-1">
+                <i class="fas fa-trophy"></i>
+                <span>Participación</span>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td class="px-3 py-4 text-sm text-gray-500 text-center" colspan="6">No se encontraron jugadores.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal para seleccionar evento (certificado de participación individual) -->
+<div id="modalEvento" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+  <div class="bg-white rounded-lg shadow-xl p-6 max-w-md w-full mx-4">
+    <h3 class="text-lg font-bold mb-4">Certificado de Participación</h3>
+    <p class="text-sm text-gray-600 mb-4">Jugador: <span id="nombreJugador" class="font-semibold"></span></p>
+    
+    <form id="formEvento" method="get" target="_blank">
+      <input type="hidden" id="jugadorId" name="jugador_id">
+      <div class="mb-4">
+        <label class="block text-sm font-semibold text-gray-700 mb-2">Selecciona el Evento</label>
+        <select name="evento_id" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+            <option value="">-- Seleccione evento --</option>
+            {% for evento in eventos_disponibles %}
+                <option value="{{ evento.id }}">{{ evento.nombre }} - {{ evento.fecha|date:"d/m/Y" }}</option>
+            {% empty %}
+                <option value="">No hay eventos disponibles</option>
+            {% endfor %}
+        </select>
+      </div>
+      <div class="flex gap-3">
+        <button type="submit" class="flex-1 bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg font-semibold">
+          <i class="fas fa-file-pdf mr-2"></i>Generar PDF
+        </button>
+        <button type="button" onclick="cerrarModalEvento()" class="bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg font-semibold">
+          Cancelar
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal para seleccionar evento (certificados masivos de participación) -->
+<div id="modalEventoMasivo" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+  <div class="bg-white rounded-lg shadow-xl p-6 max-w-md w-full mx-4">
+    <h3 class="text-lg font-bold mb-4">Certificados de Participación por Evento</h3>
+    <p class="text-sm text-gray-600 mb-4">Selecciona un evento y se generarán certificados para todos los jugadores de ese evento</p>
+    
+    <div class="mb-4">
+      <label class="block text-sm font-semibold text-gray-700 mb-2">Selecciona el Evento</label>
+      <select id="eventoMasivoSelect" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+          <option value="">-- Seleccione evento --</option>
+          {% for evento in eventos_disponibles %}
+              <option value="{{ evento.id }}">{{ evento.nombre }} - {{ evento.fecha|date:"d/m/Y" }}</option>
+          {% empty %}
+              <option value="">No hay eventos disponibles</option>
+          {% endfor %}
+      </select>
+    </div>
+    
+    <div class="flex gap-3">
+      <button type="button" onclick="confirmarCertificadosMasivos()" class="flex-1 bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg font-semibold">
+        <i class="fas fa-file-pdf mr-2"></i>Generar Certificados
+      </button>
+      <button type="button" onclick="cerrarModalEventoMasivo()" class="bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg font-semibold">
+        Cancelar
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+function abrirModalDesdeBoton(btn) {
+  const id = btn.dataset.jugadorId;
+  const nombre = btn.dataset.jugadorNombre;
+  abrirModalEvento(id, nombre);
+}
+
+function abrirModalEvento(jugadorId, nombreJugador) {
+  const modal = document.getElementById('modalEvento');
+  const form = document.getElementById('formEvento');
+  document.getElementById('jugadorId').value = jugadorId;
+  document.getElementById('nombreJugador').textContent = nombreJugador;
+
+  // Construye action correcta hacia la view de PDF
+  form.action = "{% url 'administrativo:certificado_participacion' 0 %}".replace('0', jugadorId);
+
+  modal.classList.remove('hidden');
+}
+
+function cerrarModalEvento() {
+  document.getElementById('modalEvento').classList.add('hidden');
+}
+
+document.getElementById('modalEvento').addEventListener('click', function(e) {
+  if (e.target === this) cerrarModalEvento();
+});
+
+// Funciones para certificados masivos
+function seleccionarTodos() {
+  const checkboxes = document.querySelectorAll('.jugador-checkbox');
+  checkboxes.forEach(checkbox => checkbox.checked = true);
+  document.getElementById('selectAll').checked = true;
+}
+
+function deseleccionarTodos() {
+  const checkboxes = document.querySelectorAll('.jugador-checkbox');
+  checkboxes.forEach(checkbox => checkbox.checked = false);
+  document.getElementById('selectAll').checked = false;
+}
+
+function toggleSelectAll() {
+  const selectAll = document.getElementById('selectAll');
+  const checkboxes = document.querySelectorAll('.jugador-checkbox');
+  checkboxes.forEach(checkbox => checkbox.checked = selectAll.checked);
+}
+
+function generarCertificadosMasivos(tipo) {
+  const checkboxes = document.querySelectorAll('.jugador-checkbox:checked');
+  
+  if (checkboxes.length === 0) {
+    alert('Debes seleccionar al menos un jugador.');
+    return;
+  }
+  
+  if (tipo === 'pertenencia') {
+    // Crear formulario para certificados de pertenencia
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '{% url "administrativo:certificados_masivos_pertenencia" %}';
+    
+    // Agregar CSRF token
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    const csrfInput = document.createElement('input');
+    csrfInput.type = 'hidden';
+    csrfInput.name = 'csrfmiddlewaretoken';
+    csrfInput.value = csrfToken;
+    form.appendChild(csrfInput);
+    
+    // Agregar jugadores seleccionados
+    checkboxes.forEach(checkbox => {
+      const input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = 'jugadores';
+      input.value = checkbox.value;
+      form.appendChild(input);
+    });
+    
+    document.body.appendChild(form);
+    form.submit();
+    
+  } else if (tipo === 'participacion') {
+    // Para certificados de participación, abrir modal para seleccionar evento
+    document.getElementById('modalEventoMasivo').classList.remove('hidden');
+  }
+}
+
+function cerrarModalEventoMasivo() {
+  document.getElementById('modalEventoMasivo').classList.add('hidden');
+}
+
+function confirmarCertificadosMasivos() {
+  const eventoId = document.getElementById('eventoMasivoSelect').value;
+  
+  if (!eventoId) {
+    alert('Debes seleccionar un evento.');
+    return;
+  }
+  
+  // Crear formulario para certificados de participación por evento
+  const form = document.createElement('form');
+  form.method = 'POST';
+  form.action = '{% url "administrativo:certificados_masivos_participacion" %}';
+  
+  // Agregar CSRF token
+  const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+  const csrfInput = document.createElement('input');
+  csrfInput.type = 'hidden';
+  csrfInput.name = 'csrfmiddlewaretoken';
+  csrfInput.value = csrfToken;
+  form.appendChild(csrfInput);
+  
+  // Agregar evento
+  const eventoInput = document.createElement('input');
+  eventoInput.type = 'hidden';
+  eventoInput.name = 'evento_id';
+  eventoInput.value = eventoId;
+  form.appendChild(eventoInput);
+  
+  document.body.appendChild(form);
+  form.submit();
+  
+  // Cerrar modal
+  cerrarModalEventoMasivo();
+}
+
+function abrirModalEventoMasivo() {
+  document.getElementById('modalEventoMasivo').classList.remove('hidden');
+}
+
+// Cerrar modal al hacer clic fuera
+document.getElementById('modalEventoMasivo').addEventListener('click', function(e) {
+  if (e.target === this) cerrarModalEventoMasivo();
+});
+</script>
+
+{% endblock %}

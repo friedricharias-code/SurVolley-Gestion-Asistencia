@@ -1,0 +1,230 @@
+{% extends 'base.html' %}
+
+{% block title %}Check-in de Asistencia{% endblock %}
+
+{% block content %}
+
+<div class="max-w-3xl mx-auto px-4 py-4">
+  
+  <!-- Información del evento -->
+  <div class="bg-blue-50 rounded-lg p-4 mb-4 border-l-4 border-blue-600">
+    <h2 class="font-bold text-lg mb-2">{{ evento.nombre }}</h2>
+    <div class="grid grid-cols-2 gap-2 text-sm text-gray-700">
+      <p><strong>Fecha:</strong> {{ evento.fecha|date:"d/m/Y" }}</p>
+      <p><strong>Hora:</strong> {{ evento.hora|default:"No especificada" }}</p>
+      <p><strong>Categoría:</strong> {{ evento.categoria.nombre }}</p>
+      <p><strong>Ubicación:</strong> {{ evento.ubicacion|default:"No especificada" }}</p>
+    </div>
+  </div>
+
+  <!-- Botón marcar todos como asistentes -->
+  <div class="mb-4">
+    <button type="button" 
+            onclick="marcarTodos()" 
+            class="w-full bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white font-bold py-3 px-4 rounded-lg transition shadow-md">
+      <i class="fas fa-check-double mr-2"></i>Marcar todos como asistentes
+    </button>
+  </div>
+
+  <!-- Resumen de asistencia en tiempo real -->
+  <div class="grid grid-cols-3 gap-2 mb-4">
+    <div class="bg-green-100 rounded-lg p-3 text-center border border-green-300">
+      <p class="text-xs text-gray-600 font-semibold">Asisten</p>
+      <p class="text-2xl font-bold text-green-600" id="contador-a">0</p>
+    </div>
+    <div class="bg-red-100 rounded-lg p-3 text-center border border-red-300">
+      <p class="text-xs text-gray-600 font-semibold">Faltan</p>
+      <p class="text-2xl font-bold text-red-600" id="contador-f">0</p>
+    </div>
+    <div class="bg-yellow-100 rounded-lg p-3 text-center border border-yellow-300">
+      <p class="text-xs text-gray-600 font-semibold">Justificados</p>
+      <p class="text-2xl font-bold text-yellow-600" id="contador-j">0</p>
+    </div>
+  </div>
+
+  <!-- Mensaje si no hay jugadores -->
+  {% if not jugadores %}
+    <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded">
+      <p class="text-yellow-700 font-semibold">
+        <i class="fas fa-info-circle mr-2"></i>La categoría {{ evento.categoria.nombre }} no tiene jugadores asignados.
+      </p>
+    </div>
+  {% else %}
+
+  <!-- Formulario de asistencia -->
+  <form method="post" id="formAsistencia" class="space-y-3">
+    {% csrf_token %}
+
+    {% for jugador in jugadores %}
+      {% with asistencia=jugador.asistencia %}
+      <div class="bg-white border rounded-lg p-4 shadow-sm hover:shadow-md transition jugador-card" data-jugador-id="{{ jugador.id }}">
+        
+        <!-- Información del jugador -->
+        <div class="flex items-start justify-between mb-3">
+          <div class="flex-1">
+            <p class="font-bold text-base text-gray-900">#{{ jugador.numero }} - {{ jugador.user.get_full_name }}</p>
+            <p class="text-xs text-gray-500">{{ jugador.categoria.nombre|default:"Sin categoría" }}</p>
+          </div>
+        </div>
+
+        <!-- Botones de estado (A, F, J) -->
+        <div class="grid grid-cols-3 gap-2 mb-3">
+          <button type="button" 
+                  class="estado-btn bg-gray-200 hover:bg-green-400 text-gray-700 font-semibold py-2 px-3 rounded transition toggle-estado"
+                  data-estado="A" 
+                  data-jugador="{{ jugador.id }}"
+                  {% if asistencia.estado == 'A' %}style="background-color: #4ade80; color: white;"{% endif %}>
+            <i class="fas fa-check mr-1"></i>Asiste
+          </button>
+          <button type="button" 
+                  class="estado-btn bg-gray-200 hover:bg-red-400 text-gray-700 font-semibold py-2 px-3 rounded transition toggle-estado"
+                  data-estado="F" 
+                  data-jugador="{{ jugador.id }}"
+                  {% if asistencia.estado == 'F' %}style="background-color: #f87171; color: white;"{% endif %}>
+            <i class="fas fa-times mr-1"></i>Falta
+          </button>
+          <button type="button" 
+                  class="estado-btn bg-gray-200 hover:bg-yellow-400 text-gray-700 font-semibold py-2 px-3 rounded transition toggle-estado"
+                  data-estado="J" 
+                  data-jugador="{{ jugador.id }}"
+                  {% if asistencia.estado == 'J' %}style="background-color: #fbbf24; color: white;"{% endif %}>
+            <i class="fas fa-file-alt mr-1"></i>Justif.
+          </button>
+        </div>
+
+        <!-- Input hidden para guardar estado -->
+        <input type="hidden" name="estado_{{ jugador.id }}" value="{{ asistencia.estado|default:'' }}" class="input-estado" data-jugador="{{ jugador.id }}">
+
+        <!-- Sección de justificación (solo aparece si estado es J) -->
+        <div class="seccion-justificacion hidden" id="justificacion_{{ jugador.id }}">
+          <div class="bg-yellow-50 border border-yellow-300 rounded-lg p-3 space-y-2">
+            
+            <div>
+              <label class="text-xs font-semibold text-gray-700">Motivo</label>
+              <select name="motivo_{{ jugador.id }}" class="w-full border border-gray-300 rounded px-2 py-1 text-sm">
+                <option value="">Seleccionar motivo</option>
+                <option value="Enfermedad" {% if asistencia.motivo == 'Enfermedad' %}selected{% endif %}>Enfermedad</option>
+                <option value="Familia" {% if asistencia.motivo == 'Familia' %}selected{% endif %}>Asunto familiar</option>
+                <option value="Otro" {% if asistencia.motivo == 'Otro' %}selected{% endif %}>Otro</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="text-xs font-semibold text-gray-700">Observación</label>
+              <textarea name="observacion_{{ jugador.id }}" 
+                        placeholder="Detalles..." 
+                        class="w-full border border-gray-300 rounded px-2 py-1 text-sm"
+                        rows="2">{{ asistencia.observacion|default:"" }}</textarea>
+            </div>
+
+            <div>
+              <label class="text-xs font-semibold text-gray-700 block mb-1">Archivo justificativo (opcional)</label>
+              <input type="file" 
+                     name="justificativo_{{ jugador.id }}" 
+                     class="w-full border border-gray-300 rounded px-2 py-1 text-sm"
+                     accept=".pdf,.jpg,.jpeg,.png,.doc,.docx">
+              {% if asistencia.justificativo %}
+                <p class="text-xs text-gray-600 mt-1">
+                  <i class="fas fa-paperclip"></i> 
+                  <a href="{{ asistencia.justificativo.url }}" target="_blank" class="text-blue-600 hover:underline">
+                    Archivo adjunto: {{ asistencia.justificativo.name }}
+                  </a>
+                </p>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+      </div>
+      {% endwith %}
+    {% endfor %}
+
+    <!-- Botones de acción -->
+    <div class="flex gap-2 mt-6 sticky bottom-0 bg-white pt-4 border-t">
+      <button type="submit" 
+              class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition shadow-md">
+        <i class="fas fa-save mr-2"></i>Guardar asistencia
+      </button>
+      <a href="{% url 'entrenador:eventos_list' %}" 
+         class="flex-1 bg-gray-400 hover:bg-gray-500 text-white font-bold py-3 px-4 rounded-lg text-center transition shadow-md">
+        <i class="fas fa-arrow-left mr-2"></i>Volver
+      </a>
+    </div>
+  </form>
+
+  {% endif %}
+
+</div>
+
+<script>
+// Toggle de estado de asistencia
+document.querySelectorAll('.toggle-estado').forEach(btn => {
+  btn.addEventListener('click', function(e) {
+    e.preventDefault();
+    const estado = this.dataset.estado;
+    const jugador = this.dataset.jugador;
+    const input = document.querySelector(`.input-estado[data-jugador="${jugador}"]`);
+    
+    // Establecer el valor
+    input.value = estado;
+    
+    // Actualizar visualización de botones
+    document.querySelectorAll(`.toggle-estado[data-jugador="${jugador}"]`).forEach(b => {
+      b.style.backgroundColor = '';
+      b.style.color = '';
+    });
+    
+    // Colorear el botón seleccionado
+    if (estado === 'A') {
+      this.style.backgroundColor = '#4ade80';
+      this.style.color = 'white';
+    } else if (estado === 'F') {
+      this.style.backgroundColor = '#f87171';
+      this.style.color = 'white';
+    } else if (estado === 'J') {
+      this.style.backgroundColor = '#fbbf24';
+      this.style.color = '#333';
+    }
+    
+    // Mostrar/ocultar justificación
+    const seccionJustif = document.getElementById(`justificacion_${jugador}`);
+    if (estado === 'J') {
+      seccionJustif.classList.remove('hidden');
+    } else {
+      seccionJustif.classList.add('hidden');
+    }
+    
+    actualizarContadores();
+  });
+});
+
+// Marcar todos como asistentes
+function marcarTodos() {
+  document.querySelectorAll('.toggle-estado[data-estado="A"]').forEach(btn => {
+    btn.click();
+    })
+}
+
+// Actualizar contadores en tiempo real
+function actualizarContadores() {
+  const inputsEstado = document.querySelectorAll('.input-estado');
+  let conteoA = 0, conteoF = 0, conteoJ = 0;
+  
+  inputsEstado.forEach(input => {
+    const valor = input.value;
+    if (valor === 'A') conteoA++;
+    else if (valor === 'F') conteoF++;
+    else if (valor === 'J') conteoJ++;
+  });
+  
+  document.getElementById('contador-a').textContent = conteoA;
+  document.getElementById('contador-f').textContent = conteoF;
+  document.getElementById('contador-j').textContent = conteoJ;
+}
+
+// Llamar contadores al cargar
+actualizarContadores();
+
+</script>
+
+{% endblock %}

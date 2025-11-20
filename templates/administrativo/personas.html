@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% block title %}Gestión de Jugadores - Sur Volley{% endblock %}
+{% block page_title %}Gestión de Jugadores{% endblock %}
+
+{% block content %}
+
+<!-- Buscador y filtros -->
+<div class="bg-white rounded-lg shadow p-4 mb-6">
+  <form method="get" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+    <div class="sm:col-span-2">
+      <label class="block text-sm font-semibold text-gray-700 mb-1">Buscar</label>
+      <input type="text" name="q" value="{{ filtros.q }}" placeholder="Nombre, RUT, número..." 
+             class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+    </div>
+    <div>
+      <label class="block text-sm font-semibold text-gray-700 mb-1">Categoría</label>
+      <select name="categoria" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+        <option value="">Todas</option>
+        {% for cat in categorias %}
+          <option value="{{ cat.id }}" {% if filtros.categoria == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.nombre }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="block text-sm font-semibold text-gray-700 mb-1">Estado</label>
+      <select name="estado" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+        <option value="">Todos</option>
+        <option value="activo" {% if filtros.estado == 'activo' %}selected{% endif %}>Activo</option>
+        <option value="inactivo" {% if filtros.estado == 'inactivo' %}selected{% endif %}>Inactivo</option>
+      </select>
+    </div>
+    <div class="flex items-end gap-2">
+      <button class="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-semibold">Buscar</button>
+      <a href="{% url 'administrativo:gestion_personas' %}" class="bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg">Limpiar</a>
+    </div>
+  </form>
+</div>
+
+<!-- Acciones rápidas -->
+<div class="flex flex-col sm:flex-row gap-3 mb-6">
+  <a href="{% url 'administrativo:jugador_crear' %}" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-semibold flex items-center justify-center gap-2">
+    <i class="fas fa-user-plus"></i>Nuevo Jugador
+  </a>
+  <a href="{% url 'administrativo:exportar_jugadores' %}?{{ request.GET.urlencode }}" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-semibold flex items-center justify-center gap-2">
+    <i class="fas fa-download"></i>Exportar Lista
+  </a>
+</div>
+
+<!-- Tabla de personas -->
+<div class="bg-white rounded-lg shadow overflow-hidden">
+  <div class="px-4 py-3 bg-gray-50 border-b">
+    <h3 class="font-semibold">Lista de Jugadores</h3>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="min-w-full">
+      <thead class="bg-gray-50">
+        <tr class="text-left text-xs text-gray-600">
+          <th class="px-3 py-2">ID</th>
+          <th class="px-3 py-2">Nombre</th>
+          <th class="px-3 py-2">RUT</th>
+          <th class="px-3 py-2">Categoría</th>
+          <th class="px-3 py-2">Teléfono</th>
+          <th class="px-3 py-2">Estado</th>
+          <th class="px-3 py-2">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for jugador in jugadores %}
+        <tr class="border-b hover:bg-gray-50">
+          <td class="px-3 py-2 text-sm font-bold">#{{ jugador.id }}</td>
+          <td class="px-3 py-2 text-sm font-medium">{{ jugador.nombre }}</td>
+          <td class="px-3 py-2 text-sm">{{ jugador.rut }}</td>
+          <td class="px-3 py-2 text-sm">{{ jugador.categoria }}</td>
+          <td class="px-3 py-2 text-sm">{{ jugador.telefono }}</td>
+          <td class="px-3 py-2">
+            {% if jugador.activo %}
+              <span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded">Activo</span>
+            {% else %}
+              <span class="bg-gray-100 text-gray-800 text-xs px-2 py-1 rounded">Inactivo</span>
+            {% endif %}
+          </td>
+          <td class="px-3 py-2">
+            <div class="flex gap-2">
+              <a href="{% url 'administrativo:jugador_detalle' jugador.id %}" 
+                 class="text-blue-600 hover:text-blue-800" 
+                 title="Ver detalle">
+                <i class="fas fa-eye"></i>
+              </a>
+              <a href="{% url 'administrativo:jugador_editar' jugador.id %}" 
+                 class="text-yellow-600 hover:text-yellow-800" 
+                 title="Editar">
+                <i class="fas fa-edit"></i>
+              </a>
+              <a href="{% url 'administrativo:jugador_eliminar' jugador.id %}" 
+                 class="text-red-600 hover:text-red-800" 
+                 title="Eliminar">
+                <i class="fas fa-trash"></i>
+              </a>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td class="px-3 py-4 text-sm text-gray-500 text-center" colspan="7">No se encontraron jugadores.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

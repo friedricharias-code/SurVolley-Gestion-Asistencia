@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% block title %}{% if editar %}Editar{% else %}Nuevo{% endif %} Jugador - Sur Volley{% endblock %}
+{% block page_title %}{% if editar %}Editar{% else %}Nuevo{% endif %} Jugador{% endblock %}
+
+{% block content %}
+
+<div class="bg-white rounded-lg shadow p-6 max-w-3xl mx-auto">
+  <form method="post" novalidate>
+    {% csrf_token %}
+
+    {# Modo EDICIÓN: user_form + jugador_form #}
+    {% if user_form and jugador_form %}
+      <h3 class="text-lg font-semibold mb-3">Datos de usuario</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+        {% for field in user_form.visible_fields %}
+          {% if field.name != 'password' %}
+          <div class="{% if field.name == 'email' %}sm:col-span-2{% endif %}">
+            <label class="block text-sm font-semibold text-gray-700 mb-1">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}<p class="text-red-600 text-xs mt-1">{{ field.errors.0 }}</p>{% endif %}
+            {% if field.help_text %}<p class="text-gray-500 text-xs mt-1">{{ field.help_text }}</p>{% endif %}
+          </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+
+      <h3 class="text-lg font-semibold mb-3">Datos de jugador</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {% for field in jugador_form.visible_fields %}
+          <div class="{% if field.name in 'direccion fecha_nacimiento' %}sm:col-span-2{% endif %}">
+            {% if field.field.widget.input_type == 'checkbox' %}
+              <label class="inline-flex items-center gap-2 mt-2">
+                {{ field }} <span class="text-sm font-semibold text-gray-700">{{ field.label }}</span>
+              </label>
+            {% else %}
+              <label class="block text-sm font-semibold text-gray-700 mb-1">{{ field.label }}</label>
+              {{ field }}
+            {% endif %}
+            {% if field.errors %}<p class="text-red-600 text-xs mt-1">{{ field.errors.0 }}</p>{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+
+    {# Modo CREACIÓN: form combinado (JugadorCreateForm) #}
+    {% elif form %}
+      <h3 class="text-lg font-semibold mb-3">Datos de usuario</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+        {% for field in form.visible_fields %}
+          {% if field.name in 'username first_name last_name email' %}
+            <div class="{% if field.name == 'email' %}sm:col-span-2{% endif %}">
+              <label class="block text-sm font-semibold text-gray-700 mb-1">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}<p class="text-red-600 text-xs mt-1">{{ field.errors.0 }}</p>{% endif %}
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+
+      <h3 class="text-lg font-semibold mb-3">Datos de jugador</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {% for field in form.visible_fields %}
+          {% if field.name in 'numero rut categoria telefono fecha_nacimiento direccion activo' %}
+            <div class="{% if field.name in 'direccion fecha_nacimiento' %}sm:col-span-2{% endif %}">
+              {% if field.field.widget.input_type == 'checkbox' %}
+                <label class="inline-flex items-center gap-2 mt-2">
+                  {{ field }} <span class="text-sm font-semibold text-gray-700">{{ field.label }}</span>
+                </label>
+              {% else %}
+                <label class="block text-sm font-semibold text-gray-700 mb-1">{{ field.label }}</label>
+                {{ field }}
+              {% endif %}
+              {% if field.errors %}<p class="text-red-600 text-xs mt-1">{{ field.errors.0 }}</p>{% endif %}
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="flex gap-3 mt-6">
+      <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-lg font-semibold">
+        {% if editar %}Actualizar{% else %}Crear{% endif %} Jugador
+      </button>
+      <a href="{% url 'administrativo:gestion_personas' %}" class="bg-gray-200 hover:bg-gray-300 px-6 py-2 rounded-lg font-semibold">Cancelar</a>
+    </div>
+  </form>
+</div>
+
+{% endblock %}

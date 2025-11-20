@@ -1,0 +1,1739 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SurVolley API - Sistema de Gestión de Club de Voleibol</title>
+    <link rel="stylesheet" type="text/css" href="https://unpkg.com/swagger-ui-dist@5.9.0/swagger-ui.css" />
+    <style>
+        html {
+            box-sizing: border-box;
+            overflow: -moz-scrollbars-vertical;
+            overflow-y: scroll;
+        }
+        *, *:before, *:after {
+            box-sizing: inherit;
+        }
+        body {
+            margin:0;
+            background: #fafafa;
+        }
+        .swagger-ui .topbar {
+            background-color: #89bf04;
+        }
+        .swagger-ui .topbar .download-url-wrapper {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="swagger-ui"></div>
+    <script src="https://unpkg.com/swagger-ui-dist@5.9.0/swagger-ui-bundle.js"></script>
+    <script src="https://unpkg.com/swagger-ui-dist@5.9.0/swagger-ui-standalone-preset.js"></script>
+    <script>
+        window.onload = function() {
+            const ui = SwaggerUIBundle({
+                spec: {
+  "swagger": "2.0",
+  "info": {
+    "title": "SurVolley API - Sistema de Gestión de Club de Voleibol",
+    "description": "\n# Documentación de la API REST - SurVolley\n\nSistema completo de gestión para clubes de voleibol que permite administrar:\n\n- **Categorías**: Organización de jugadores por rangos de edad\n- **Jugadores**: Gestión completa de jugadores con información personal y deportiva\n- **Eventos**: Calendarización de entrenamientos, partidos, torneos y reuniones\n- **Asistencias**: Control de asistencia con justificativos y estadísticas\n- **Nóminas**: Gestión versionada de listas de jugadores para competencias\n\n## Características principales\n\n- Autenticación mediante sesión Django o Basic Auth\n- Filtros avanzados en todos los endpoints\n- Estadísticas de asistencia por jugador y evento\n- Control de versiones para nóminas\n- Historial completo de cambios en nóminas\n- Paginación automática (20 elementos por página)\n\n## Autenticación\n\nLa API requiere autenticación. Puedes usar:\n- **Sesión Django**: Si ya iniciaste sesión en la aplicación web\n- **Basic Auth**: Para scripts o herramientas externas\n\nEn Swagger UI, haz clic en **Authorize** para ingresar tus credenciales.\n\n## Formato de datos\n\n- Fechas: `YYYY-MM-DD` (ISO 8601)\n- Horas: `HH:MM:SS` (formato 24 horas)\n- IDs: Números enteros\n- Estados de asistencia: `A` (Asiste), `F` (Falta), `J` (Justificado)\n\n## Soporte\n\nPara más información o soporte técnico, contacta a: soporte@survolley.cl\n",
+    "termsOfService": "https://survolley.cl/terminos",
+    "contact": {
+      "name": "Soporte SurVolley",
+      "email": "soporte@survolley.cl"
+    },
+    "license": {
+      "name": "Uso Interno - Club SurVolley"
+    },
+    "version": "v1"
+  },
+  "host": "localhost:8000",
+  "schemes": [
+    "http"
+  ],
+  "basePath": "/api",
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "securityDefinitions": {
+    "Basic": {
+      "type": "basic"
+    }
+  },
+  "security": [
+    {
+      "Basic": []
+    }
+  ],
+  "paths": {
+    "/asistencias/": {
+      "get": {
+        "operationId": "asistencias_list",
+        "summary": "Listar asistencias",
+        "description": "\nObtiene una lista paginada de asistencias con filtros opcionales.\n\n**Parámetros de consulta:**\n- `jugador`: ID del jugador para filtrar asistencias\n- `evento`: ID del evento para filtrar asistencias\n- `estado`: Estado de asistencia - `A` (Asiste), `F` (Falta), `J` (Justificado)\n\n**Ejemplos:**\n- `/api/asistencias/?evento=1` - Asistencias de un evento específico\n- `/api/asistencias/?jugador=5&estado=A` - Asistencias confirmadas de un jugador\n",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "A page number within the paginated result set.",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "name": "jugador",
+            "in": "query",
+            "description": "ID del jugador",
+            "type": "integer"
+          },
+          {
+            "name": "evento",
+            "in": "query",
+            "description": "ID del evento",
+            "type": "integer"
+          },
+          {
+            "name": "estado",
+            "in": "query",
+            "description": "Estado: A (Asiste), F (Falta), J (Justificado)",
+            "type": "string",
+            "enum": [
+              "A",
+              "F",
+              "J"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de asistencias",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Asistencia"
+              }
+            }
+          }
+        },
+        "tags": [
+          "Asistencias"
+        ]
+      },
+      "post": {
+        "operationId": "asistencias_create",
+        "summary": "Registrar una nueva asistencia",
+        "description": "\nRegistra una nueva asistencia de un jugador a un evento.\n\n**Campos requeridos:**\n- `jugador`: ID del jugador\n- `evento`: ID del evento\n\n**Campos opcionales:**\n- `estado`: Estado de asistencia (`A`, `F`, `J`)\n- `motivo`: Motivo de la falta/justificación (si aplica)\n- `observacion`: Observaciones adicionales\n- `justificativo`: Archivo justificativo (para faltas justificadas)\n\nEl campo `registrado_por` se asigna automáticamente al usuario autenticado.\nEl campo `hora_registro` se establece automáticamente.\n\n**Nota:** No puede haber dos asistencias para el mismo jugador y evento.\n",
+        "parameters": [
+          {
+            "name": "data",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/Asistencia"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Asistencia registrada exitosamente",
+            "schema": {
+              "$ref": "#/definitions/Asistencia"
+            }
+          },
+          "400": {
+            "description": "Datos inválidos"
+          },
+          "409": {
+            "description": "Ya existe una asistencia para este jugador y evento"
+          }
+        },
+        "tags": [
+          "Asistencias"
+        ]
+      },
+      "parameters": []
+    },
+    "/asistencias/{id}/": {
+      "get": {
+        "operationId": "asistencias_read",
+        "summary": "Obtener detalle de una asistencia",
+        "description": "Retorna los detalles completos de una asistencia, incluyendo información del jugador, evento y justificativos.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Detalle de la asistencia",
+            "schema": {
+              "$ref": "#/definitions/Asistencia"
+            }
+          },
+          "404": {
+            "description": "Asistencia no encontrada"
+          }
+        },
+        "tags": [
+          "Asistencias"
+        ]
+      },
+      "put": {
+        "operationId": "asistencias_update",
+        "summary": "Actualizar una asistencia",
+        "description": "Actualiza los datos de una asistencia existente.",
+        "parameters": [
+          {
+            "name": "data",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/Asistencia"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Asistencia actualizada",
+            "schema": {
+              "$ref": "#/definitions/Asistencia"
+            }
+          },
+          "400": {
+            "description": "Datos inválidos"
+          },
+          "404": {
+            "description": "Asistencia no encontrada"
+          }
+        },
+        "tags": [
+          "Asistencias"
+        ]
+      },
+      "patch": {
+        "operationId": "asistencias_partial_update",
+        "summary": "ViewSet para gestionar asistencias de jugadores a eventos.",
+        "description": "Permite registrar y consultar asistencias con estados: Asiste (A), Falta (F),\no Justificado (J). Cada asistencia puede incluir un justificativo (archivo).",
+        "parameters": [
+          {
+            "name": "data",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/Asistencia"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/Asistencia"
+            }
+          }
+        },
+        "tags": [
+          "asistencias"
+        ]
+      },
+      "delete": {
+        "operationId": "asistencias_delete",
+        "summary": "Eliminar una asistencia",
+        "description": "Elimina un registro de asistencia del sistema. Esta acción no se puede deshacer.",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Asistencia eliminada"
+          },
+          "404": {
+            "description": "Asistencia no encontrada"
+          }
+        },
+        "tags": [
+          "Asistencias"
+        ]
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "description": "A unique integer value identifying this asistencia.",
+          "required": true,
+          "type": "integer"
+        }
+      ]
+    },
+    "/categorias/": {
+      "get": {
+        "operationId": "categorias_list",
+        "summary": "Listar todas las categorías",
+        "description": "Obtiene una lista paginada de todas las categorías registradas en el sistema.",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "A page number within the paginated result set.",
+            "required": false,
+            "type": "integer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de categorías",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Categoria"
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado"
+          }
+        },
+        "tags": [
+          "Categorías"
+        ]
+      },
+      "post": {
+        "operationId": "categorias_create",
+        "summary": "Crear una nueva categoría",
+        "description": "\nCrea una nueva categoría en el sistema.\n\n**Campos requeridos:**\n- `nombre`: Nombre único de la categoría (ej: \"Sub-18\", \"Juvenil\")\n- `edad_minima`: Edad mínima para la categoría (opcional)\n- `edad_maxima`: Edad máxima para la categoría (opcional)\n- `descripcion`: Descripción adicional (opcional)\n",
+        "parameters": [
+          {
+            "name": "data",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/Categoria"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Categoría creada exitosamente",
+            "schema": {
+              "$ref": "#/definitions/Categoria"
+            }
+          },
+          "400": {
+            "description": "Datos inválidos"
+          }
+        },
+        "tags": [
+          "Categorías"
+        ]
+      },
+      "parameters": []
+    },
+    "/categorias/{id}/": {
+      "get": {
+        "operationId": "categorias_read",
+        "summary": "Obtener detalle de una categoría",
+        "description": "Retorna los detalles completos de una categoría específica.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Detalle de la categoría",
+            "schema": {
+              "$ref": "#/definitions/Categoria"
+            }
+          },
+          "404": {
+            "description": "Categoría no encontrada"
+          }
+        },
+        "tags": [
+          "Categorías"
+        ]
+      },
+      "put": {
+        "operationId": "categorias_update",
+        "summary": "Actualizar una categoría",
+        "description": "Actualiza los datos de una categoría existente.",
+        "parameters": [
+          {
+            "name": "data",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/Categoria"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Categoría actualizada",
+            "schema": {
+              "$ref": "#/definitions/Categoria"
+            }
+          },
+          "400": {
+            "description": "Datos inválidos"
+          },
+          "404": {
+            "description": "Categoría no encontrada"
+          }
+        },
+        "tags": [
+          "Categorías"
+        ]
+      },
+      "patch": {
+        "operationId": "categorias_partial_update",
+        "summary": "ViewSet para gestionar categorías de jugadores.",
+        "description": "Las categorías agrupan jugadores por rangos de edad y se utilizan como filtro\nglobal en dashboards y reportes.",
+        "parameters": [
+          {
+            "name": "data",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/Categoria"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/Categoria"
+            }
+          }
+        },
+        "tags": [
+          "categorias"
+        ]
+      },
+      "delete": {
+        "operationId": "categorias_delete",
+        "summary": "Eliminar una categoría",
+        "description": "Elimina una categoría del sistema. Esta acción no se puede deshacer.",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Categoría eliminada"
+          },
+          "404": {
+            "description": "Categoría no encontrada"
+          }
+        },
+        "tags": [
+          "Categorías"
+        ]
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "description": "A unique integer value identifying this categoria.",
+          "required": true,
+          "type": "integer"
+        }
+      ]
+    },
+    "/eventos/": {
+      "get": {
+        "operationId": "eventos_list",
+        "summary": "Listar eventos",
+        "description": "\nObtiene una lista paginada de eventos con filtros opcionales.\n\n**Parámetros de consulta:**\n- `categoria`: ID de categoría para filtrar eventos\n- `tipo`: Tipo de evento - `E` (Entrenamiento), `P` (Partido), `T` (Torneo), `R` (Reunión)\n- `fecha`: `proximos` para eventos futuros, `pasados` para eventos anteriores\n\n**Ejemplos:**\n- `/api/eventos/?fecha=proximos` - Solo eventos futuros\n- `/api/eventos/?tipo=E&categoria=1` - Entrenamientos de una categoría\n",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "A page number within the paginated result set.",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "name": "categoria",
+            "in": "query",
+            "description": "ID de la categoría",
+            "type": "integer"
+          },
+          {
+            "name": "tipo",
+            "in": "query",
+            "description": "Tipo de evento: E (Entrenamiento), P (Partido), T (Torneo), R (Reunión)",
+            "type": "string",
+            "enum": [
+              "E",
+              "P",
+              "T",
+              "R"
+            ]
+          },
+          {
+            "name": "fecha",
+            "in": "query",
+            "description": "Filtrar por fecha: 'proximos' o 'pasados'",
+            "type": "string",
+            "enum": [
+              "proximos",
+              "pasados"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de eventos",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Evento"
+              }
+            }
+          }
+        },
+        "tags": [
+          "Eventos"
+        ]
+      },
+      "post": {
+        "operationId": "eventos_create",
+        "summary": "Crear un nuevo evento",
+        "description": "\nCrea un nuevo evento en el sistema.\n\n**Campos requeridos:**\n- `nombre`: Nombre del evento\n- `tipo`: Tipo de evento (`E`, `P`, `T`, `R`)\n- `fecha`: Fecha del evento (formato YYYY-MM-DD)\n- `hora`: Hora del evento (formato HH:MM:SS)\n- `ubicacion`: Ubicación del evento\n- `categoria`: ID de la categoría\n\n**Campos opcionales:**\n- `nomina`: ID de la nómina asociada\n- `responsable`: ID del usuario responsable\n- `descripcion`: Descripción adicional\n\nEl campo `creado_por` se asigna automáticamente al usuario autenticado.\n",
+        "parameters": [
+          {
+            "name": "data",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/Evento"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Evento creado exitosamente",
+            "schema": {
+              "$ref": "#/definitions/Evento"
+            }
+          },
+          "400": {
+            "description": "Datos inválidos"
+          }
+        },
+        "tags": [
+          "Eventos"
+        ]
+      },
+      "parameters": []
+    },
+    "/eventos/{id}/": {
+      "get": {
+        "operationId": "eventos_read",
+        "summary": "Obtener detalle de un evento",
+        "description": "Retorna los detalles completos de un evento, incluyendo información de categoría, responsable y nómina asociada.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Detalle del evento",
+            "schema": {
+              "$ref": "#/definitions/Evento"
+            }
+          },
+          "404": {
+            "description": "Evento no encontrado"
+          }
+        },
+        "tags": [
+          "Eventos"
+        ]
+      },
+      "put": {
+        "operationId": "eventos_update",
+        "summary": "Actualizar un evento",
+        "description": "Actualiza los datos de un evento existente.",
+        "parameters": [
+          {
+            "name": "data",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/Evento"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Evento actualizado",
+            "schema": {
+              "$ref": "#/definitions/Evento"
+            }
+          },
+          "400": {
+            "description": "Datos inválidos"
+          },
+          "404": {
+            "description": "Evento no encontrado"
+          }
+        },
+        "tags": [
+          "Eventos"
+        ]
+      },
+      "patch": {
+        "operationId": "eventos_partial_update",
+        "summary": "ViewSet para gestionar eventos del club.",
+        "description": "Los eventos pueden ser entrenamientos, partidos, torneos o reuniones.\nCada evento está asociado a una categoría y puede tener una nómina vinculada.",
+        "parameters": [
+          {
+            "name": "data",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/Evento"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/Evento"
+            }
+          }
+        },
+        "tags": [
+          "eventos"
+        ]
+      },
+      "delete": {
+        "operationId": "eventos_delete",
+        "summary": "Eliminar un evento",
+        "description": "Elimina un evento del sistema. Esta acción no se puede deshacer.",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Evento eliminado"
+          },
+          "404": {
+            "description": "Evento no encontrado"
+          }
+        },
+        "tags": [
+          "Eventos"
+        ]
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "description": "A unique integer value identifying this evento.",
+          "required": true,
+          "type": "integer"
+        }
+      ]
+    },
+    "/eventos/{id}/estadisticas/": {
+      "get": {
+        "operationId": "eventos_estadisticas",
+        "summary": "Obtener estadísticas de asistencia de un evento",
+        "description": "\nRetorna estadísticas completas de asistencia para un evento específico.\n\n**Datos retornados:**\n- `total_jugadores`: Total de jugadores registrados en el evento\n- `presentes`: Cantidad de jugadores presentes (estado 'A')\n- `faltas`: Cantidad de faltas (estado 'F')\n- `justificados`: Cantidad de faltas justificadas (estado 'J')\n- `sin_marcar`: Cantidad de jugadores sin asistencia marcada\n- `porcentaje_asistencia`: Porcentaje de asistencia calculado\n\n**Ejemplo de respuesta:**\n```json\n{\n    \"total_jugadores\": 15,\n    \"presentes\": 12,\n    \"faltas\": 2,\n    \"justificados\": 1,\n    \"sin_marcar\": 0,\n    \"porcentaje_asistencia\": 80.0\n}\n```\n",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Estadísticas de asistencia del evento",
+            "examples": {
+              "application/json": {
+                "total_jugadores": 15,
+                "presentes": 12,
+                "faltas": 2,
+                "justificados": 1,
+                "sin_marcar": 0,
+                "porcentaje_asistencia": 80.0
+              }
+            }
+          },
+          "404": {
+            "description": "Evento no encontrado"
+          }
+        },
+        "tags": [
+          "Eventos"
+        ]
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "description": "A unique integer value identifying this evento.",
+          "required": true,
+          "type": "integer"
+        }
+      ]
+    },
+    "/jugadores/": {
+      "get": {
+        "operationId": "jugadores_list",
+        "summary": "Listar jugadores",
+        "description": "\nObtiene una lista paginada de jugadores con filtros opcionales.\n\n**Parámetros de consulta:**\n- `categoria`: ID de categoría para filtrar jugadores\n- `activo`: `true` o `false` para filtrar por estado activo/inactivo\n- `search`: Búsqueda por nombre, apellido, RUT o número de camiseta\n\n**Ejemplos:**\n- `/api/jugadores/?activo=true` - Solo jugadores activos\n- `/api/jugadores/?categoria=1&activo=true` - Jugadores activos de una categoría\n- `/api/jugadores/?search=Juan` - Buscar por nombre\n",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "A page number within the paginated result set.",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "name": "categoria",
+            "in": "query",
+            "description": "ID de la categoría",
+            "type": "integer"
+          },
+          {
+            "name": "activo",
+            "in": "query",
+            "description": "Filtrar por estado activo (true/false)",
+            "type": "boolean"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Búsqueda por nombre, apellido, RUT o número",
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de jugadores",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Jugador"
+              }
+            }
+          }
+        },
+        "tags": [
+          "Jugadores"
+        ]
+      },
+      "post": {
+        "operationId": "jugadores_create",
+        "summary": "Crear un nuevo jugador",
+        "description": "\nCrea un nuevo jugador en el sistema.\n\n**Campos requeridos:**\n- `user_id`: ID del usuario existente (debe estar creado previamente)\n- `numero`: Número de camiseta del jugador\n- `categoria`: ID de la categoría (opcional)\n- `rut`: RUT del jugador (opcional, único)\n- `fecha_nacimiento`: Fecha de nacimiento (opcional, formato YYYY-MM-DD)\n- `telefono`: Teléfono de contacto (opcional)\n- `direccion`: Dirección (opcional)\n- `activo`: Estado activo/inactivo (default: true)\n",
+        "parameters": [
+          {
+            "name": "data",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/Jugador"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Jugador creado exitosamente",
+            "schema": {
+              "$ref": "#/definitions/Jugador"
+            }
+          },
+          "400": {
+            "description": "Datos inválidos"
+          }
+        },
+        "tags": [
+          "Jugadores"
+        ]
+      },
+      "parameters": []
+    },
+    "/jugadores/{id}/": {
+      "get": {
+        "operationId": "jugadores_read",
+        "summary": "Obtener detalle de un jugador",
+        "description": "Retorna los detalles completos de un jugador, incluyendo información del usuario asociado y categoría.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Detalle del jugador",
+            "schema": {
+              "$ref": "#/definitions/Jugador"
+            }
+          },
+          "404": {
+            "description": "Jugador no encontrado"
+          }
+        },
+        "tags": [
+          "Jugadores"
+        ]
+      },
+      "put": {
+        "operationId": "jugadores_update",
+        "summary": "Actualizar un jugador",
+        "description": "Actualiza los datos de un jugador existente.",
+        "parameters": [
+          {
+            "name": "data",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/Jugador"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Jugador actualizado",
+            "schema": {
+              "$ref": "#/definitions/Jugador"
+            }
+          },
+          "400": {
+            "description": "Datos inválidos"
+          },
+          "404": {
+            "description": "Jugador no encontrado"
+          }
+        },
+        "tags": [
+          "Jugadores"
+        ]
+      },
+      "patch": {
+        "operationId": "jugadores_partial_update",
+        "summary": "ViewSet para gestionar jugadores del club.",
+        "description": "Permite realizar operaciones CRUD completas sobre jugadores, con filtros\navanzados y acceso a estadísticas de asistencia.",
+        "parameters": [
+          {
+            "name": "data",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/Jugador"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/Jugador"
+            }
+          }
+        },
+        "tags": [
+          "jugadores"
+        ]
+      },
+      "delete": {
+        "operationId": "jugadores_delete",
+        "summary": "Eliminar un jugador",
+        "description": "Elimina un jugador del sistema. Esta acción no se puede deshacer.",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Jugador eliminado"
+          },
+          "404": {
+            "description": "Jugador no encontrado"
+          }
+        },
+        "tags": [
+          "Jugadores"
+        ]
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "description": "A unique integer value identifying this jugador.",
+          "required": true,
+          "type": "integer"
+        }
+      ]
+    },
+    "/jugadores/{id}/estadisticas/": {
+      "get": {
+        "operationId": "jugadores_estadisticas",
+        "summary": "Obtener estadísticas de asistencia de un jugador",
+        "description": "\nRetorna estadísticas completas de asistencia para un jugador específico.\n\n**Datos retornados:**\n- `total_asistencias`: Total de eventos registrados\n- `total_presentes`: Cantidad de asistencias confirmadas (estado 'A')\n- `total_faltas`: Cantidad de faltas (estado 'F')\n- `total_justificados`: Cantidad de faltas justificadas (estado 'J')\n- `porcentaje_asistencia`: Porcentaje de asistencia calculado\n\n**Ejemplo de respuesta:**\n```json\n{\n    \"total_asistencias\": 25,\n    \"total_presentes\": 20,\n    \"total_faltas\": 3,\n    \"total_justificados\": 2,\n    \"porcentaje_asistencia\": 80.0\n}\n```\n",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Estadísticas de asistencia",
+            "examples": {
+              "application/json": {
+                "total_asistencias": 25,
+                "total_presentes": 20,
+                "total_faltas": 3,
+                "total_justificados": 2,
+                "porcentaje_asistencia": 80.0
+              }
+            }
+          },
+          "404": {
+            "description": "Jugador no encontrado"
+          }
+        },
+        "tags": [
+          "Jugadores"
+        ]
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "description": "A unique integer value identifying this jugador.",
+          "required": true,
+          "type": "integer"
+        }
+      ]
+    },
+    "/nominas/": {
+      "get": {
+        "operationId": "nominas_list",
+        "summary": "Listar nóminas",
+        "description": "\nObtiene una lista paginada de nóminas con filtros opcionales.\n\n**Parámetros de consulta:**\n- `categoria`: ID de categoría para filtrar nóminas\n- `estado`: Estado de la nómina - `borrador`, `activa`, `archivada`, `cancelada`\n\n**Ejemplos:**\n- `/api/nominas/?estado=activa` - Solo nóminas activas\n- `/api/nominas/?categoria=1&estado=borrador` - Nóminas en borrador de una categoría\n",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "A page number within the paginated result set.",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "name": "categoria",
+            "in": "query",
+            "description": "ID de la categoría",
+            "type": "integer"
+          },
+          {
+            "name": "estado",
+            "in": "query",
+            "description": "Estado: borrador, activa, archivada, cancelada",
+            "type": "string",
+            "enum": [
+              "borrador",
+              "activa",
+              "archivada",
+              "cancelada"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de nóminas",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Nomina"
+              }
+            }
+          }
+        },
+        "tags": [
+          "Nóminas"
+        ]
+      },
+      "post": {
+        "operationId": "nominas_create",
+        "summary": "Crear una nueva nómina",
+        "description": "\nCrea una nueva nómina en el sistema con control automático de versiones.\n\n**Campos requeridos:**\n- `nombre`: Nombre de la nómina (ej: \"Nómina Octubre 2024\")\n- `categoria`: ID de la categoría\n\n**Campos opcionales:**\n- `campeonato`: Nombre del campeonato/competencia\n- `fecha_competencia`: Fecha de la competencia (formato YYYY-MM-DD)\n- `descripcion`: Descripción adicional\n- `estado`: Estado inicial (default: 'borrador')\n\n**Comportamiento:**\n- La versión se asigna automáticamente incrementando la última versión para la misma categoría y campeonato\n- Se crea un registro en el historial automáticamente\n- El campo `creado_por` se asigna al usuario autenticado\n",
+        "parameters": [
+          {
+            "name": "data",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/Nomina"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Nómina creada exitosamente",
+            "schema": {
+              "$ref": "#/definitions/Nomina"
+            }
+          },
+          "400": {
+            "description": "Datos inválidos"
+          }
+        },
+        "tags": [
+          "Nóminas"
+        ]
+      },
+      "parameters": []
+    },
+    "/nominas/{id}/": {
+      "get": {
+        "operationId": "nominas_read",
+        "summary": "Obtener detalle de una nómina",
+        "description": "Retorna los detalles completos de una nómina, incluyendo todos los jugadores (detalles) asociados.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Detalle de la nómina con jugadores",
+            "schema": {
+              "$ref": "#/definitions/Nomina"
+            }
+          },
+          "404": {
+            "description": "Nómina no encontrada"
+          }
+        },
+        "tags": [
+          "Nóminas"
+        ]
+      },
+      "put": {
+        "operationId": "nominas_update",
+        "summary": "Actualizar una nómina",
+        "description": "Actualiza los datos de una nómina existente.",
+        "parameters": [
+          {
+            "name": "data",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/Nomina"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Nómina actualizada",
+            "schema": {
+              "$ref": "#/definitions/Nomina"
+            }
+          },
+          "400": {
+            "description": "Datos inválidos"
+          },
+          "404": {
+            "description": "Nómina no encontrada"
+          }
+        },
+        "tags": [
+          "Nóminas"
+        ]
+      },
+      "patch": {
+        "operationId": "nominas_partial_update",
+        "summary": "ViewSet para gestionar nóminas de competencias.",
+        "description": "Las nóminas son listados versionados de jugadores para campeonatos/competencias.\nPermite control de versiones, activación de nóminas y seguimiento de cambios.",
+        "parameters": [
+          {
+            "name": "data",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/Nomina"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/Nomina"
+            }
+          }
+        },
+        "tags": [
+          "nominas"
+        ]
+      },
+      "delete": {
+        "operationId": "nominas_delete",
+        "summary": "Eliminar una nómina",
+        "description": "Elimina una nómina del sistema. Esta acción no se puede deshacer y eliminará también todos los detalles asociados.",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Nómina eliminada"
+          },
+          "404": {
+            "description": "Nómina no encontrada"
+          }
+        },
+        "tags": [
+          "Nóminas"
+        ]
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "description": "A unique integer value identifying this nomina.",
+          "required": true,
+          "type": "integer"
+        }
+      ]
+    },
+    "/nominas/{id}/activar/": {
+      "post": {
+        "operationId": "nominas_activar",
+        "summary": "Activar una nómina",
+        "description": "\nActiva una nómina como versión vigente para su categoría y campeonato.\n\n**Comportamiento:**\n- La nómina especificada se marca como 'activa'\n- Todas las demás nóminas de la misma categoría y campeonato se archivan automáticamente\n- Se crea un registro en el historial de la acción\n- Esta operación es atómica (transacción)\n\n**Nota:** Solo puede haber una nómina activa por categoría y campeonato a la vez.\n\n**Ejemplo de uso:**\nCuando se necesita activar una nueva versión de nómina, esta acción desactiva\nautomáticamente la versión anterior y activa la nueva.\n",
+        "parameters": [
+          {
+            "name": "data",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/Nomina"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Nómina activada exitosamente. Retorna la nómina actualizada.",
+            "schema": {
+              "$ref": "#/definitions/Nomina"
+            }
+          },
+          "404": {
+            "description": "Nómina no encontrada"
+          }
+        },
+        "tags": [
+          "Nóminas"
+        ]
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "description": "A unique integer value identifying this nomina.",
+          "required": true,
+          "type": "integer"
+        }
+      ]
+    },
+    "/nominas/{id}/agregar_jugador/": {
+      "post": {
+        "operationId": "nominas_agregar_jugador",
+        "summary": "Agregar un jugador a la nómina",
+        "description": "\nAgrega un jugador a una nómina existente.\n\n**Campos requeridos:**\n- `jugador_id`: ID del jugador a agregar\n\n**Campos opcionales:**\n- `participa_categoria_superior`: Boolean indicando si el jugador participa en categoría superior (default: false)\n\n**Comportamiento:**\n- Si el jugador ya está en la nómina, retorna error 409 (Conflict)\n- Se crea automáticamente un registro en el historial\n- Si no se especifica `participa_categoria_superior`, se determina automáticamente comparando las edades máximas de las categorías\n\n**Ejemplo de request:**\n```json\n{\n    \"jugador_id\": 5,\n    \"participa_categoria_superior\": false\n}\n```\n",
+        "parameters": [
+          {
+            "name": "data",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "required": [
+                "jugador_id"
+              ],
+              "type": "object",
+              "properties": {
+                "jugador_id": {
+                  "description": "ID del jugador a agregar",
+                  "type": "integer"
+                },
+                "participa_categoria_superior": {
+                  "description": "Indica si participa en categoría superior",
+                  "type": "boolean",
+                  "default": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Jugador agregado exitosamente. Retorna la nómina actualizada.",
+            "schema": {
+              "$ref": "#/definitions/Nomina"
+            }
+          },
+          "400": {
+            "description": "jugador_id es obligatorio"
+          },
+          "404": {
+            "description": "Jugador no encontrado"
+          },
+          "409": {
+            "description": "El jugador ya está en la nómina"
+          }
+        },
+        "tags": [
+          "Nóminas"
+        ]
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "description": "A unique integer value identifying this nomina.",
+          "required": true,
+          "type": "integer"
+        }
+      ]
+    },
+    "/nominas/{id}/historial/": {
+      "get": {
+        "operationId": "nominas_historial",
+        "summary": "Obtener historial de cambios de una nómina",
+        "description": "\nRetorna el historial completo de cambios realizados en una nómina.\n\nEl historial incluye todas las acciones realizadas: crear, editar, activar,\nagregar jugadores, quitar jugadores, etc., con información del usuario que\nrealizó la acción y la fecha.\n\n**Ejemplo de respuesta:**\n```json\n[\n    {\n        \"id\": 1,\n        \"nomina\": 1,\n        \"usuario\": 2,\n        \"usuario_nombre\": \"Juan Pérez\",\n        \"accion\": \"crear\",\n        \"fecha\": \"2024-11-15T10:30:00Z\",\n        \"descripcion\": \"Se creó la nómina Nómina Octubre 2024\"\n    },\n    {\n        \"id\": 2,\n        \"nomina\": 1,\n        \"usuario\": 2,\n        \"usuario_nombre\": \"Juan Pérez\",\n        \"accion\": \"agregar_jugador\",\n        \"fecha\": \"2024-11-15T11:00:00Z\",\n        \"descripcion\": \"Se agregó al jugador María González a la nómina.\"\n    }\n]\n```\n",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Historial de cambios de la nómina",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/NominaHistorial"
+              }
+            }
+          },
+          "404": {
+            "description": "Nómina no encontrada"
+          }
+        },
+        "tags": [
+          "Nóminas"
+        ]
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "description": "A unique integer value identifying this nomina.",
+          "required": true,
+          "type": "integer"
+        }
+      ]
+    }
+  },
+  "definitions": {
+    "Asistencia": {
+      "required": [
+        "jugador",
+        "evento"
+      ],
+      "type": "object",
+      "properties": {
+        "id": {
+          "title": "ID",
+          "type": "integer",
+          "readOnly": true
+        },
+        "jugador": {
+          "title": "Jugador",
+          "type": "integer"
+        },
+        "jugador_nombre": {
+          "title": "Jugador nombre",
+          "type": "string",
+          "readOnly": true,
+          "minLength": 1
+        },
+        "evento": {
+          "title": "Evento",
+          "type": "integer"
+        },
+        "evento_nombre": {
+          "title": "Evento nombre",
+          "type": "string",
+          "readOnly": true,
+          "minLength": 1
+        },
+        "estado": {
+          "title": "Estado",
+          "type": "string",
+          "enum": [
+            "A",
+            "F",
+            "J"
+          ],
+          "x-nullable": true
+        },
+        "estado_display": {
+          "title": "Estado display",
+          "type": "string",
+          "readOnly": true,
+          "minLength": 1
+        },
+        "motivo": {
+          "title": "Motivo",
+          "type": "string",
+          "enum": [
+            "enfermedad",
+            "transporte",
+            "familiar",
+            "academico",
+            "otro"
+          ]
+        },
+        "motivo_display": {
+          "title": "Motivo display",
+          "type": "string",
+          "readOnly": true,
+          "minLength": 1
+        },
+        "observacion": {
+          "title": "Observacion",
+          "type": "string"
+        },
+        "justificativo": {
+          "title": "Justificativo",
+          "type": "string",
+          "readOnly": true,
+          "x-nullable": true,
+          "format": "uri"
+        },
+        "hora_registro": {
+          "title": "Hora registro",
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "registrado_por": {
+          "title": "Registrado por",
+          "type": "integer",
+          "readOnly": true,
+          "x-nullable": true
+        }
+      }
+    },
+    "Categoria": {
+      "required": [
+        "nombre"
+      ],
+      "type": "object",
+      "properties": {
+        "id": {
+          "title": "ID",
+          "type": "integer",
+          "readOnly": true
+        },
+        "nombre": {
+          "title": "Nombre",
+          "type": "string",
+          "maxLength": 50,
+          "minLength": 1
+        },
+        "descripcion": {
+          "title": "Descripcion",
+          "type": "string"
+        },
+        "edad_minima": {
+          "title": "Edad minima",
+          "type": "integer",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "x-nullable": true
+        },
+        "edad_maxima": {
+          "title": "Edad maxima",
+          "type": "integer",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "x-nullable": true
+        }
+      }
+    },
+    "Evento": {
+      "required": [
+        "nombre",
+        "fecha",
+        "hora",
+        "ubicacion",
+        "categoria"
+      ],
+      "type": "object",
+      "properties": {
+        "id": {
+          "title": "ID",
+          "type": "integer",
+          "readOnly": true
+        },
+        "nombre": {
+          "title": "Nombre",
+          "type": "string",
+          "maxLength": 100,
+          "minLength": 1
+        },
+        "tipo": {
+          "title": "Tipo",
+          "type": "string",
+          "enum": [
+            "E",
+            "P",
+            "T",
+            "R"
+          ]
+        },
+        "nomina": {
+          "title": "Nomina",
+          "type": "integer",
+          "x-nullable": true
+        },
+        "nomina_nombre": {
+          "title": "Nomina nombre",
+          "type": "string",
+          "readOnly": true,
+          "minLength": 1
+        },
+        "fecha": {
+          "title": "Fecha",
+          "type": "string",
+          "format": "date"
+        },
+        "hora": {
+          "title": "Hora",
+          "type": "string"
+        },
+        "ubicacion": {
+          "title": "Ubicacion",
+          "type": "string",
+          "maxLength": 150,
+          "minLength": 1
+        },
+        "categoria": {
+          "title": "Categoria",
+          "type": "integer"
+        },
+        "categoria_nombre": {
+          "title": "Categoria nombre",
+          "type": "string",
+          "readOnly": true,
+          "minLength": 1
+        },
+        "responsable": {
+          "title": "Responsable",
+          "type": "integer",
+          "x-nullable": true
+        },
+        "responsable_nombre": {
+          "title": "Responsable nombre",
+          "type": "string",
+          "readOnly": true,
+          "minLength": 1
+        },
+        "descripcion": {
+          "title": "Descripcion",
+          "type": "string"
+        },
+        "creado_por": {
+          "title": "Creado por",
+          "type": "integer",
+          "readOnly": true,
+          "x-nullable": true
+        }
+      }
+    },
+    "User": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "title": "ID",
+          "type": "integer",
+          "readOnly": true
+        },
+        "username": {
+          "title": "Nombre de usuario",
+          "description": "Requerido. 150 carácteres como máximo. Únicamente letras, dígitos y @/./+/-/_ ",
+          "type": "string",
+          "readOnly": true,
+          "minLength": 1
+        },
+        "first_name": {
+          "title": "Nombre",
+          "type": "string",
+          "readOnly": true,
+          "minLength": 1
+        },
+        "last_name": {
+          "title": "Apellidos",
+          "type": "string",
+          "readOnly": true,
+          "minLength": 1
+        },
+        "email": {
+          "title": "Dirección de correo electrónico",
+          "type": "string",
+          "format": "email",
+          "readOnly": true,
+          "minLength": 1
+        }
+      }
+    },
+    "Jugador": {
+      "required": [
+        "user_id",
+        "numero"
+      ],
+      "type": "object",
+      "properties": {
+        "id": {
+          "title": "ID",
+          "type": "integer",
+          "readOnly": true
+        },
+        "user": {
+          "$ref": "#/definitions/User"
+        },
+        "user_id": {
+          "title": "User id",
+          "type": "integer"
+        },
+        "rut": {
+          "title": "Rut",
+          "type": "string",
+          "maxLength": 12,
+          "x-nullable": true
+        },
+        "categoria": {
+          "title": "Categoria",
+          "type": "integer",
+          "x-nullable": true
+        },
+        "categoria_nombre": {
+          "title": "Categoria nombre",
+          "type": "string",
+          "readOnly": true,
+          "minLength": 1
+        },
+        "numero": {
+          "title": "Numero",
+          "type": "integer",
+          "maximum": 4294967295,
+          "minimum": 0
+        },
+        "fecha_nacimiento": {
+          "title": "Fecha nacimiento",
+          "type": "string",
+          "format": "date",
+          "x-nullable": true
+        },
+        "telefono": {
+          "title": "Telefono",
+          "type": "string",
+          "maxLength": 15
+        },
+        "direccion": {
+          "title": "Direccion",
+          "type": "string",
+          "maxLength": 200
+        },
+        "activo": {
+          "title": "Activo",
+          "type": "boolean"
+        }
+      }
+    },
+    "NominaDetalle": {
+      "required": [
+        "jugador"
+      ],
+      "type": "object",
+      "properties": {
+        "id": {
+          "title": "ID",
+          "type": "integer",
+          "readOnly": true
+        },
+        "jugador": {
+          "title": "Jugador",
+          "type": "integer"
+        },
+        "jugador_nombre": {
+          "title": "Jugador nombre",
+          "type": "string",
+          "readOnly": true,
+          "minLength": 1
+        },
+        "categoria_jugador": {
+          "title": "Categoria jugador",
+          "type": "string",
+          "readOnly": true,
+          "minLength": 1
+        },
+        "participa_categoria_superior": {
+          "title": "Participa categoria superior",
+          "type": "boolean"
+        },
+        "observaciones": {
+          "title": "Observaciones",
+          "type": "string"
+        },
+        "fecha_agregacion": {
+          "title": "Fecha agregacion",
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        }
+      }
+    },
+    "Nomina": {
+      "required": [
+        "nombre",
+        "categoria",
+        "campeonato"
+      ],
+      "type": "object",
+      "properties": {
+        "id": {
+          "title": "ID",
+          "type": "integer",
+          "readOnly": true
+        },
+        "nombre": {
+          "title": "Nombre",
+          "type": "string",
+          "maxLength": 150,
+          "minLength": 1
+        },
+        "categoria": {
+          "title": "Categoria",
+          "type": "integer"
+        },
+        "categoria_nombre": {
+          "title": "Categoria nombre",
+          "type": "string",
+          "readOnly": true,
+          "minLength": 1
+        },
+        "campeonato": {
+          "title": "Campeonato",
+          "type": "string",
+          "maxLength": 150
+        },
+        "estado": {
+          "title": "Estado",
+          "type": "string",
+          "enum": [
+            "borrador",
+            "activa",
+            "archivada",
+            "cancelada"
+          ]
+        },
+        "fecha_competencia": {
+          "title": "Fecha competencia",
+          "type": "string",
+          "format": "date",
+          "x-nullable": true
+        },
+        "descripcion": {
+          "title": "Descripcion",
+          "type": "string"
+        },
+        "fecha_creacion": {
+          "title": "Fecha creacion",
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "fecha_modificacion": {
+          "title": "Fecha modificacion",
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "creado_por": {
+          "title": "Creado por",
+          "type": "integer",
+          "readOnly": true,
+          "x-nullable": true
+        },
+        "creado_por_nombre": {
+          "title": "Creado por nombre",
+          "type": "string",
+          "readOnly": true,
+          "minLength": 1
+        },
+        "version": {
+          "title": "Version",
+          "type": "integer",
+          "readOnly": true,
+          "default": 1
+        },
+        "detalles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/NominaDetalle"
+          },
+          "readOnly": true
+        },
+        "total_jugadores": {
+          "title": "Total jugadores",
+          "type": "integer",
+          "readOnly": true
+        }
+      }
+    },
+    "NominaHistorial": {
+      "required": [
+        "nomina",
+        "accion"
+      ],
+      "type": "object",
+      "properties": {
+        "id": {
+          "title": "ID",
+          "type": "integer",
+          "readOnly": true
+        },
+        "nomina": {
+          "title": "Nomina",
+          "type": "integer"
+        },
+        "usuario": {
+          "title": "Usuario",
+          "type": "integer",
+          "x-nullable": true
+        },
+        "usuario_nombre": {
+          "title": "Usuario nombre",
+          "type": "string",
+          "readOnly": true,
+          "minLength": 1
+        },
+        "accion": {
+          "title": "Accion",
+          "type": "string",
+          "enum": [
+            "crear",
+            "editar",
+            "eliminar",
+            "activar",
+            "archivar",
+            "agregar_jugador",
+            "quitar_jugador"
+          ]
+        },
+        "fecha": {
+          "title": "Fecha",
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "descripcion": {
+          "title": "Descripcion",
+          "type": "string"
+        },
+        "cambios_anteriores": {
+          "title": "Cambios anteriores",
+          "type": "object"
+        }
+      }
+    }
+  }
+},
+                dom_id: '#swagger-ui',
+                deepLinking: true,
+                presets: [
+                    SwaggerUIBundle.presets.apis,
+                    SwaggerUIStandalonePreset
+                ],
+                plugins: [
+                    SwaggerUIBundle.plugins.DownloadUrl
+                ],
+                layout: "StandaloneLayout",
+                validatorUrl: null,
+                tryItOutEnabled: true
+            });
+        };
+    </script>
+</body>
+</html>

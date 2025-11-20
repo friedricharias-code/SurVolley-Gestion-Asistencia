@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+
+{% block title %}Lista de Jugadores - Directiva - SurVolley{% endblock %}
+
+{% block content %}
+<div class="bg-white p-6 rounded-lg shadow">
+    <!-- Encabezado -->
+    <div class="flex justify-between items-center mb-6">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-800">Lista de Jugadores</h1>
+            <p class="text-gray-600 mt-2">Gestión y exportación de jugadores</p>
+        </div>
+        <div class="flex space-x-3">
+            <a href="{% url 'directiva:exportar_jugadores_pdf' %}{% if categoria_filtro %}?categoria={{ categoria_filtro }}{% endif %}" 
+               class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg flex items-center">
+                <i class="fas fa-file-pdf mr-2"></i>
+                Exportar PDF
+            </a>
+            <a href="{% url 'directiva:exportar_jugadores_excel' %}{% if categoria_filtro %}?categoria={{ categoria_filtro }}{% endif %}" 
+               class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg flex items-center">
+                <i class="fas fa-file-excel mr-2"></i>
+                Exportar Excel
+            </a>
+        </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="mb-6 bg-gray-50 p-4 rounded-lg">
+        <form method="GET" class="flex items-end space-x-4">
+            <div class="flex-1">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Filtrar por Categoría</label>
+                <select name="categoria" class="w-full border border-gray-300 rounded-lg px-4 py-2">
+                    <option value="">Todas las categorías</option>
+                    {% for cat in categorias %}
+                    <option value="{{ cat.id }}" {% if categoria_filtro == cat.id|stringformat:"s" %}selected{% endif %}>
+                        {{ cat.nombre }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg">
+                    <i class="fas fa-filter mr-2"></i>Filtrar
+                </button>
+            </div>
+            {% if categoria_filtro %}
+            <div>
+                <a href="{% url 'directiva:lista_jugadores' %}" class="bg-gray-500 hover:bg-gray-600 text-white px-6 py-2 rounded-lg inline-block">
+                    <i class="fas fa-times mr-2"></i>Limpiar
+                </a>
+            </div>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Tabla de jugadores -->
+    <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-50">
+                <tr>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">#</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nombre</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">RUT</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Categoría</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Teléfono</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
+                </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200">
+                {% for jugador in jugadores %}
+                <tr class="hover:bg-gray-50">
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ jugador.numero }}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ jugador.user.get_full_name }}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ jugador.rut|default:"N/A" }}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
+                            {{ jugador.categoria }}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ jugador.telefono|default:"N/A" }}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ jugador.user.email }}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        <a href="{% url 'directiva:exportar_certificado' jugador.id %}" 
+                           class="text-blue-600 hover:text-blue-900" title="Exportar Certificado">
+                            <i class="fas fa-certificate"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="px-6 py-4 text-center text-gray-500">
+                        No hay jugadores registrados
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Estadísticas -->
+    <div class="mt-6 bg-gray-50 p-4 rounded-lg">
+        <p class="text-sm text-gray-600">
+            <strong>Total de jugadores:</strong> {{ jugadores.count }}
+        </p>
+    </div>
+</div>
+{% endblock %}
+

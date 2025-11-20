@@ -1,0 +1,209 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ nomina.nombre }} - Sur Volley{% endblock %}
+
+{% block page_title %}{{ nomina.nombre }}{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-6">
+    <!-- Header con información -->
+    <div class="bg-white p-6 rounded-lg shadow-lg">
+        <div class="flex items-center justify-between mb-4">
+            <a href="{% url 'entrenador:nominas_list' %}" 
+               class="text-gray-600 hover:text-gray-800">
+                <i class="fas fa-arrow-left text-xl"></i>
+            </a>
+            <div class="flex gap-2">
+                {% if nomina.estado != 'activa' %}
+                <a href="{% url 'entrenador:nomina_activar' nomina.id %}" 
+                   class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors">
+                    <i class="fas fa-check mr-2"></i>Activar
+                </a>
+                {% endif %}
+                <a href="{% url 'entrenador:nomina_exportar_pdf' nomina.id %}" 
+                   class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors">
+                    <i class="fas fa-file-pdf mr-2"></i>Descargar PDF
+                </a>
+            </div>
+        </div>
+
+        <div class="flex items-start gap-4">
+            <div class="flex-shrink-0 w-14 h-14 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center shadow-lg">
+                <i class="fas fa-clipboard-list text-white text-2xl"></i>
+            </div>
+            <div class="flex-1">
+                <h1 class="text-3xl font-bold text-gray-800 mb-2">{{ nomina.nombre }}</h1>
+                <div class="flex flex-wrap gap-2 mb-4">
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold bg-blue-100 text-blue-800">
+                        {{ nomina.get_estado_display }}
+                    </span>
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold bg-purple-100 text-purple-800">
+                        v{{ nomina.version }}
+                    </span>
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold bg-green-100 text-green-800">
+                        {{ nomina.categoria }}
+                    </span>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-gray-600">
+                    <div class="flex items-center">
+                        <i class="fas fa-trophy text-yellow-500 mr-2"></i>
+                        <span>{{ nomina.campeonato|default:"Sin campeonato" }}</span>
+                    </div>
+                    <div class="flex items-center">
+                        <i class="far fa-calendar text-blue-500 mr-2"></i>
+                        <span>{{ nomina.fecha_competencia|default:"Sin fecha" }}</span>
+                    </div>
+                    <div class="flex items-center">
+                        <i class="fas fa-user-circle text-gray-500 mr-2"></i>
+                        <span>{{ nomina.creado_por.get_full_name|default:nomina.creado_por.username }}</span>
+                    </div>
+                </div>
+
+                {% if nomina.descripcion %}
+                <div class="mt-4 p-3 bg-gray-50 rounded-lg text-sm text-gray-700">
+                    {{ nomina.descripcion }}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Estadísticas -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-lg shadow text-center">
+            <p class="text-sm text-gray-600 mb-1">Total</p>
+            <p class="text-3xl font-bold text-gray-800">{{ total_jugadores }}</p>
+        </div>
+        <div class="bg-blue-50 p-4 rounded-lg shadow text-center border border-blue-200">
+            <p class="text-sm text-blue-600 mb-1">Categoría Regular</p>
+            <p class="text-3xl font-bold text-blue-700">{{ en_categoria_regular }}</p>
+        </div>
+        <div class="bg-purple-50 p-4 rounded-lg shadow text-center border border-purple-200">
+            <p class="text-sm text-purple-600 mb-1">Desde Categoría Inferior</p>
+            <p class="text-3xl font-bold text-purple-700">{{ en_categoria_superior }}</p>
+        </div>
+        <div class="bg-green-50 p-4 rounded-lg shadow text-center border border-green-200">
+            <p class="text-sm text-green-600 mb-1">Porcentaje</p>
+            <p class="text-3xl font-bold text-green-700">100%</p>
+        </div>
+    </div>
+
+    <!-- Tabla de jugadores -->
+    <div class="bg-white p-6 rounded-lg shadow-lg">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-xl font-bold text-gray-800">Jugadores en la Nómina</h2>
+            {% if jugadores_disponibles %}
+            <button type="button" onclick="abrirModalAgregar()" 
+                    class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors">
+                <i class="fas fa-plus mr-2"></i>Agregar Jugador
+            </button>
+            {% endif %}
+        </div>
+        
+        {% if detalles %}
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Jugador</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">De Categoria Inferior</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase hidden md:table-cell">Observaciones</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for detalle in detalles %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-4 py-3">
+                            <div class="text-sm font-medium text-gray-900">
+                                {{ detalle.jugador.user.get_full_name }}
+                            </div>
+                        </td>
+                        <td class="px-4 py-3 whitespace-nowrap">
+                            {% if detalle.participa_categoria_superior %}
+                            <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-purple-100 text-purple-800">
+                                Si
+                            </span>
+                            {% else %}
+                            <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
+                                -
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3 text-sm text-gray-500 hidden md:table-cell">
+                            {% if detalle.observaciones %}
+                                {{ detalle.observaciones|truncatewords:10 }}
+                            {% else %}
+                                <span class="text-gray-400">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3 whitespace-nowrap text-sm font-medium">
+                            <a href="{% url 'entrenador:nomina_quitar_jugador' detalle.id %}" 
+                               class="text-red-600 hover:text-red-900 transition-colors"
+                               onclick="return confirm('¿Estás seguro de quitar este jugador?')">
+                                <i class="fas fa-trash"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-8 text-gray-500">
+            <i class="fas fa-inbox text-4xl mb-2"></i>
+            <p>No hay jugadores en esta nómina</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Modal para agregar jugadores -->
+{% if jugadores_disponibles %}
+<div id="modalAgregar" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-lg shadow-lg max-w-md w-full p-6">
+        <h3 class="text-lg font-bold text-gray-800 mb-4">Agregar Jugador</h3>
+        
+        <form method="post" action="{% url 'entrenador:nomina_agregar_jugador' nomina.id %}" class="space-y-4">
+            {% csrf_token %}
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                {% for jugador in jugadores_disponibles %}
+                <label class="block p-2 bg-gray-50 rounded cursor-pointer">
+                    <input type="checkbox" name="jugadores" value="{{ jugador.id }}" class="mr-2">
+                    #{{ jugador.numero }} - {{ jugador.user.get_full_name }} ({{ jugador.categoria.nombre }})
+                </label>
+                {% endfor %}
+            </div>
+
+            <div class="flex gap-3 pt-4">
+                <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg transition-colors">
+                    Agregar
+                </button>
+                <button type="button" onclick="cerrarModalAgregar()" 
+                        class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold py-2 rounded-lg transition-colors">
+                    Cancelar
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function abrirModalAgregar() {
+    document.getElementById('modalAgregar').classList.remove('hidden');
+}
+
+function cerrarModalAgregar() {
+    document.getElementById('modalAgregar').classList.add('hidden');
+}
+
+// Cerrar modal al hacer clic fuera
+document.getElementById('modalAgregar')?.addEventListener('click', function(e) {
+    if (e.target === this) {
+        cerrarModalAgregar();
+    }
+});
+</script>
+{% endif %}
+{% endblock %}

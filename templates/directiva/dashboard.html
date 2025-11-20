@@ -1,0 +1,442 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - Directiva - SurVolley{% endblock %}
+
+{% block extra_css %}
+<style>
+    .progress-bar {
+        height: 0.5rem;
+        background-color: #e5e7eb;
+        border-radius: 9999px;
+        overflow: hidden;
+    }
+    .progress-fill-blue {
+        background-color: #2563eb;
+        height: 100%;
+    }
+    .progress-fill-green {
+        background-color: #16a34a;
+        height: 100%;
+    }
+    .quick-link {
+        transition: all 0.3s ease;
+    }
+    .quick-link:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="bg-white p-6 rounded-lg shadow">
+    <!-- Título -->
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-800">Panel de Control - Directiva</h1>
+        <p class="text-gray-600 mt-2">Bienvenido, {{ request.user.get_full_name|default:request.user.username }}</p>
+    </div>
+
+    <!-- Tarjetas de estadísticas -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <!-- Asistencia Global -->
+        <div class="bg-blue-50 border-l-4 border-blue-600 p-5 rounded-r-lg">
+            <div class="flex items-center">
+                <div class="bg-blue-100 p-3 rounded-full mr-4">
+                    <i class="fas fa-clipboard-check text-blue-600 text-xl"></i>
+                </div>
+                <div>
+                    <p class="text-gray-600">Asistencia Global</p>
+                    <p class="text-2xl font-bold">{{ asistencia_global }}%</p>
+                    <p class="text-sm text-gray-500">Promedio general</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Jugadores -->
+        <div class="bg-green-50 border-l-4 border-green-600 p-5 rounded-r-lg">
+            <div class="flex items-center">
+                <div class="bg-green-100 p-3 rounded-full mr-4">
+                    <i class="fas fa-users text-green-600 text-xl"></i>
+                </div>
+                <div>
+                    <p class="text-gray-600">Total Jugadores</p>
+                    <p class="text-2xl font-bold">{{ total_jugadores }}</p>
+                    <p class="text-sm text-gray-500">Jugadores activos</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Entrenadores Activos -->
+        <div class="bg-purple-50 border-l-4 border-purple-600 p-5 rounded-r-lg">
+            <div class="flex items-center">
+                <div class="bg-purple-100 p-3 rounded-full mr-4">
+                    <i class="fas fa-users-cog text-purple-600 text-xl"></i>
+                </div>
+                <div>
+                    <p class="text-gray-600">Entrenadores</p>
+                    <p class="text-2xl font-bold">{{ total_entrenadores }}</p>
+                    <p class="text-sm text-gray-500">Entrenadores activos</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Eventos del Mes -->
+        <div class="bg-yellow-50 border-l-4 border-yellow-500 p-5 rounded-r-lg">
+            <div class="flex items-center">
+                <div class="bg-yellow-100 p-3 rounded-full mr-4">
+                    <i class="fas fa-calendar-alt text-yellow-600 text-xl"></i>
+                </div>
+                <div>
+                    <p class="text-gray-600">Eventos del Mes</p>
+                    <p class="text-2xl font-bold">{{ eventos_mes_actual }}</p>
+                    <p class="text-sm text-gray-500">Total: {{ total_eventos }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tarjetas adicionales para Nóminas -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        <!-- Total Nóminas -->
+        <div class="bg-indigo-50 border-l-4 border-indigo-600 p-5 rounded-r-lg">
+            <div class="flex items-center">
+                <div class="bg-indigo-100 p-3 rounded-full mr-4">
+                    <i class="fas fa-file-invoice-dollar text-indigo-600 text-xl"></i>
+                </div>
+                <div>
+                    <p class="text-gray-600">Total Nóminas</p>
+                    <p class="text-2xl font-bold">{{ total_nominas }}</p>
+                    <p class="text-sm text-gray-500">Activas: {{ nominas_activas }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Acceso rápido a Exportaciones -->
+        <div class="bg-orange-50 border-l-4 border-orange-600 p-5 rounded-r-lg">
+            <div class="flex items-center">
+                <div class="bg-orange-100 p-3 rounded-full mr-4">
+                    <i class="fas fa-download text-orange-600 text-xl"></i>
+                </div>
+                <div>
+                    <p class="text-gray-600">Exportaciones</p>
+                    <p class="text-sm text-gray-500 mt-1">Listas, asistencias, nóminas y certificados</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gráficos de Tendencia -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <!-- Gráfico de Tendencia de Asistencia -->
+        <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+            <h2 class="text-xl font-semibold mb-4">Tendencia de Asistencia (Últimos 6 meses)</h2>
+            <canvas id="chartAsistenciaTendencia"></canvas>
+        </div>
+
+        <!-- Gráfico de Asistencia por Categoría -->
+        <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+            <h2 class="text-xl font-semibold mb-4">Asistencia por Categoría</h2>
+            <canvas id="chartAsistenciaCategoria"></canvas>
+        </div>
+    </div>
+
+    <!-- Gráfico de Eventos y Rendimiento de Entrenadores -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <!-- Gráfico de Eventos Mensuales -->
+        <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+            <h2 class="text-xl font-semibold mb-4">Eventos por Mes</h2>
+            <canvas id="chartEventosMensuales"></canvas>
+        </div>
+
+        <!-- Gráfico de Rendimiento de Entrenadores -->
+        <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+            <h2 class="text-xl font-semibold mb-4">Rendimiento por Entrenador</h2>
+            <canvas id="chartEntrenadores"></canvas>
+        </div>
+    </div>
+
+    <!-- Accesos Rápidos a Listas -->
+    <div class="mb-8">
+        <h2 class="text-2xl font-semibold mb-4">Accesos Rápidos</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <!-- Jugadores -->
+            <a href="{% url 'directiva:lista_jugadores' %}" class="quick-link bg-white border border-gray-200 rounded-lg p-6 shadow-sm hover:shadow-lg">
+                <div class="flex items-center justify-between mb-3">
+                    <i class="fas fa-users text-3xl text-blue-600"></i>
+                    <span class="bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded">{{ total_jugadores }}</span>
+                </div>
+                <h3 class="text-lg font-semibold text-gray-800">Jugadores</h3>
+                <p class="text-sm text-gray-500 mt-1">Ver y exportar lista completa</p>
+            </a>
+
+            <!-- Eventos -->
+            <a href="{% url 'directiva:lista_eventos' %}" class="quick-link bg-white border border-gray-200 rounded-lg p-6 shadow-sm hover:shadow-lg">
+                <div class="flex items-center justify-between mb-3">
+                    <i class="fas fa-calendar-alt text-3xl text-green-600"></i>
+                    <span class="bg-green-100 text-green-800 text-xs font-medium px-2.5 py-0.5 rounded">{{ total_eventos }}</span>
+                </div>
+                <h3 class="text-lg font-semibold text-gray-800">Eventos</h3>
+                <p class="text-sm text-gray-500 mt-1">Ver y exportar eventos</p>
+            </a>
+
+            <!-- Nóminas -->
+            <a href="{% url 'directiva:lista_nominas' %}" class="quick-link bg-white border border-gray-200 rounded-lg p-6 shadow-sm hover:shadow-lg">
+                <div class="flex items-center justify-between mb-3">
+                    <i class="fas fa-file-invoice-dollar text-3xl text-purple-600"></i>
+                    <span class="bg-purple-100 text-purple-800 text-xs font-medium px-2.5 py-0.5 rounded">{{ total_nominas }}</span>
+                </div>
+                <h3 class="text-lg font-semibold text-gray-800">Nóminas</h3>
+                <p class="text-sm text-gray-500 mt-1">Ver y exportar nóminas</p>
+            </a>
+
+            <!-- Asistencias -->
+            <a href="{% url 'directiva:lista_asistencias' %}" class="quick-link bg-white border border-gray-200 rounded-lg p-6 shadow-sm hover:shadow-lg">
+                <div class="flex items-center justify-between mb-3">
+                    <i class="fas fa-clipboard-check text-3xl text-orange-600"></i>
+                    <span class="bg-orange-100 text-orange-800 text-xs font-medium px-2.5 py-0.5 rounded">{{ asistencia_global }}%</span>
+                </div>
+                <h3 class="text-lg font-semibold text-gray-800">Asistencias</h3>
+                <p class="text-sm text-gray-500 mt-1">Ver y exportar asistencias</p>
+            </a>
+        </div>
+    </div>
+
+    <!-- Actividad Reciente y Próximos Eventos -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+        <!-- Eventos Recientes -->
+        <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+            <h2 class="text-xl font-semibold mb-4">Eventos Recientes</h2>
+            
+            {% if eventos_recientes %}
+            <div class="space-y-3">
+                {% for evento in eventos_recientes|slice:":5" %}
+                <div class="flex items-center p-3 border border-gray-100 rounded-lg hover:bg-gray-50">
+                    <div class="bg-blue-100 p-2 rounded mr-3">
+                        <i class="fas fa-calendar-check text-blue-600"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="font-medium text-sm">{{ evento.nombre }}</p>
+                        <p class="text-xs text-gray-500">{{ evento.fecha|date:"d/m/Y" }} - {{ evento.hora|time:"H:i" }}</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-gray-500 text-center py-4">No hay eventos</p>
+            {% endif %}
+        </div>
+
+        <!-- Próximos Eventos -->
+        <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+            <h2 class="text-xl font-semibold mb-4">Próximos Eventos</h2>
+            
+            {% if proximos_eventos %}
+            <div class="space-y-3">
+                {% for evento in proximos_eventos %}
+                <div class="flex items-center p-3 border border-gray-100 rounded-lg hover:bg-gray-50">
+                    <div class="bg-green-100 p-2 rounded mr-3">
+                        <i class="fas fa-calendar-plus text-green-600"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="font-medium text-sm">{{ evento.nombre }}</p>
+                        <p class="text-xs text-gray-500">{{ evento.fecha|date:"d/m/Y" }} - {{ evento.hora|time:"H:i" }}</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-gray-500 text-center py-4">No hay eventos próximos</p>
+            {% endif %}
+        </div>
+
+        <!-- Nóminas Recientes -->
+        <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+            <h2 class="text-xl font-semibold mb-4">Nóminas Recientes</h2>
+            
+            {% if nominas_recientes %}
+            <div class="space-y-3">
+                {% for nomina in nominas_recientes %}
+                <div class="flex items-center p-3 border border-gray-100 rounded-lg hover:bg-gray-50">
+                    <div class="bg-purple-100 p-2 rounded mr-3">
+                        <i class="fas fa-file-invoice text-purple-600"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="font-medium text-sm">{{ nomina.nombre }}</p>
+                        <p class="text-xs text-gray-500">{{ nomina.categoria }} - {{ nomina.get_estado_display }}</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-gray-500 text-center py-4">No hay nóminas</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- JavaScript para gráficos con Chart.js -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Configuración de colores
+        const colors = {
+            blue: 'rgb(37, 99, 235)',
+            green: 'rgb(22, 163, 74)',
+            yellow: 'rgb(234, 179, 8)',
+            red: 'rgb(239, 68, 68)',
+            purple: 'rgb(147, 51, 234)',
+            orange: 'rgb(249, 115, 22)'
+        };
+
+        // 1. Gráfico de Tendencia de Asistencia
+        const ctxAsistenciaTendencia = document.getElementById('chartAsistenciaTendencia').getContext('2d');
+        new Chart(ctxAsistenciaTendencia, {
+            type: 'line',
+            data: {
+                labels: {{ meses_labels|safe }},
+                datasets: [{
+                    label: 'Asistencia (%)',
+                    data: {{ tendencia_asistencia|safe }},
+                    borderColor: colors.blue,
+                    backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top'
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: {
+                            callback: function(value) {
+                                return value + '%';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // 2. Gráfico de Asistencia por Categoría
+        const ctxAsistenciaCategoria = document.getElementById('chartAsistenciaCategoria').getContext('2d');
+        new Chart(ctxAsistenciaCategoria, {
+            type: 'bar',
+            data: {
+                labels: {{ categorias_nombres|safe }},
+                datasets: [{
+                    label: 'Asistencia (%)',
+                    data: {{ categorias_porcentajes|safe }},
+                    backgroundColor: [
+                        colors.blue,
+                        colors.green,
+                        colors.yellow,
+                        colors.purple,
+                        colors.orange,
+                        colors.red
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: {
+                            callback: function(value) {
+                                return value + '%';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // 3. Gráfico de Eventos Mensuales
+        const ctxEventosMensuales = document.getElementById('chartEventosMensuales').getContext('2d');
+        new Chart(ctxEventosMensuales, {
+            type: 'bar',
+            data: {
+                labels: {{ meses_labels|safe }},
+                datasets: [{
+                    label: 'Cantidad de Eventos',
+                    data: {{ tendencia_eventos|safe }},
+                    backgroundColor: colors.green,
+                    borderColor: colors.green,
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top'
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1
+                        }
+                    }
+                }
+            }
+        });
+
+        // 4. Gráfico de Rendimiento de Entrenadores (Barras Horizontales)
+        const ctxEntrenadores = document.getElementById('chartEntrenadores').getContext('2d');
+        new Chart(ctxEntrenadores, {
+            type: 'bar',
+            data: {
+                labels: {{ entrenadores_nombres|safe }},
+                datasets: [{
+                    label: 'Asistencia (%)',
+                    data: {{ entrenadores_asistencias|safe }},
+                    backgroundColor: colors.purple,
+                    borderColor: colors.purple,
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                indexAxis: 'y',  // Esto hace que las barras sean horizontales
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: {
+                            callback: function(value) {
+                                return value + '%';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

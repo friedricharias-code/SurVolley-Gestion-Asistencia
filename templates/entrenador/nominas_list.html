@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+
+{% block title %}Nóminas - Sur Volley{% endblock %}
+
+{% block page_title %}Gestión de Nóminas{% endblock %}
+
+{% block content %}
+<div class="bg-white p-6 rounded-lg shadow">
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:justify-between md:items-center mb-6 gap-4">
+        <h1 class="text-2xl md:text-3xl font-bold text-gray-800">Nóminas</h1>
+        <a href="{% url 'entrenador:nomina_crear' %}" 
+           class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-lg text-sm font-semibold flex items-center justify-center shadow-md transition-colors">
+            <i class="fas fa-plus mr-2"></i>Nueva Nómina
+        </a>
+    </div>
+
+    <!-- Filtros -->
+    <div class="mb-6 p-4 bg-gray-50 rounded-lg">
+        <form method="get" class="flex flex-col md:flex-row gap-3">
+            <select name="categoria" class="border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                <option value="">Todas las categorías</option>
+                {% for cat in categorias %}
+                    <option value="{{ cat.id }}" {% if cat.id|stringformat:"s" == categoria_filtro %}selected{% endif %}>
+                        {{ cat.nombre }}
+                    </option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors">
+                <i class="fas fa-filter mr-1"></i>Filtrar
+            </button>
+        </form>
+    </div>
+
+    <!-- Tabla de Nóminas -->
+    <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-50">
+                <tr>
+                    <th class="px-4 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nómina</th>
+                    <th class="px-4 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider hidden md:table-cell">Categoría</th>
+                    <th class="px-4 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider hidden lg:table-cell">Campeonato</th>
+                    <th class="px-4 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider hidden lg:table-cell">Jugadores</th>
+                    <th class="px-4 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado</th>
+                    <th class="px-4 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
+                </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200">
+                {% for nomina in nominas %}
+                <tr class="hover:bg-gray-50 transition-colors">
+                    <td class="px-4 md:px-6 py-4">
+                        <div>
+                            <div class="text-sm font-semibold text-gray-900">{{ nomina.nombre }}</div>
+                            <div class="text-xs text-gray-500">v{{ nomina.version }} - {{ nomina.fecha_creacion|date:"d/m/Y" }}</div>
+                        </div>
+                    </td>
+                    <td class="px-4 md:px-6 py-4 whitespace-nowrap text-sm text-gray-900 hidden md:table-cell">
+                        {{ nomina.categoria }}
+                    </td>
+                    <td class="px-4 md:px-6 py-4 text-sm text-gray-500 hidden lg:table-cell">
+                        {{ nomina.campeonato|default:"Sin especificar" }}
+                    </td>
+                    <td class="px-4 md:px-6 py-4 whitespace-nowrap text-sm text-gray-900 hidden lg:table-cell">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                            {{ nomina.total_jugadores }}
+                        </span>
+                    </td>
+                    <td class="px-4 md:px-6 py-4 whitespace-nowrap">
+                        {% if nomina.estado == 'activa' %}
+                            <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                                <i class="fas fa-check-circle mr-1"></i>Activa
+                            </span>
+                        {% elif nomina.estado == 'borrador' %}
+                            <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">
+                                <i class="fas fa-pencil-alt mr-1"></i>Borrador
+                            </span>
+                        {% elif nomina.estado == 'archivada' %}
+                            <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">
+                                <i class="fas fa-archive mr-1"></i>Archivada
+                            </span>
+                        {% else %}
+                            <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">
+                                <i class="fas fa-times-circle mr-1"></i>Cancelada
+                            </span>
+                        {% endif %}
+                    </td>
+                    <td class="px-4 md:px-6 py-4 whitespace-nowrap text-sm font-medium">
+                        <div class="flex flex-col md:flex-row gap-2">
+                            <a href="{% url 'entrenador:nomina_detalle' nomina.id %}" 
+                               class="bg-blue-800 text-white hover:text-blue-200 text-center transition-colors rounded-lg"
+                               title="Ver detalle">
+                                <i class="fas fa-eye mr-1"></i><span class="hidden lg:inline">Ver</span>
+                            </a>
+                            {% if nomina.estado != 'activa' %}
+                            <a href="{% url 'entrenador:nomina_activar' nomina.id %}" 
+                               class="text-white hover:text-green-200 transition-colors bg-green-600 text-center rounded-lg"
+                               title="Activar">
+                                <i class="fas fa-check mr-1"></i><span class="hidden lg:inline">Activar</span>
+                            </a>
+                            {% endif %}
+                            <a href="{% url 'entrenador:nomina_historial' nomina.id %}" 
+                               class="text-white hover:text-purple-200 transition-colors bg-purple-600 text-center rounded-lg"
+                               title="Historial">
+                                <i class="fas fa-history mr-1"></i><span class="hidden lg:inline">Historial</span>
+                            </a>
+                            <a href="{% url 'entrenador:nomina_exportar_pdf' nomina.id %}" 
+                               class="text-white hover:text-red-200 transition-colors bg-red-600 text-center rounded-lg"
+                               title="Descargar PDF">
+                                <i class="fas fa-file-pdf mr-1"></i><span class="hidden lg:inline">PDF</span>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="px-6 py-12 text-center">
+                        <div class="flex flex-col items-center text-gray-400">
+                            <i class="fas fa-clipboard-list text-6xl mb-4"></i>
+                            <p class="text-lg font-semibold">No hay nóminas registradas</p>
+                            <p class="text-sm mt-2">Crea tu primera nómina para comenzar</p>
+                            <a href="{% url 'entrenador:nomina_crear' %}" 
+                               class="mt-4 bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-lg text-sm font-semibold transition-colors">
+                                <i class="fas fa-plus mr-2"></i>Crear Nómina
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Paginación -->
+    {% if is_paginated %}
+    <div class="mt-6 flex justify-between items-center">
+        <p class="text-sm text-gray-600">
+            Mostrando {{ page_obj.start_index }} a {{ page_obj.end_index }} de {{ page_obj.paginator.count }} nóminas
+        </p>
+        <div class="flex space-x-1">
+            {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}" 
+               class="px-3 py-1 border rounded hover:bg-gray-100 transition-colors">
+                <i class="fas fa-chevron-left"></i>
+            </a>
+            {% endif %}
+            
+            <span class="px-3 py-1 bg-blue-600 text-white rounded">{{ page_obj.number }}</span>
+            
+            {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}" 
+               class="px-3 py-1 border rounded hover:bg-gray-100 transition-colors">
+                <i class="fas fa-chevron-right"></i>
+            </a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

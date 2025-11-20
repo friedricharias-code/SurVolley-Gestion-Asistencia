@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ titulo }} - Sur Volley{% endblock %}
+
+{% block page_title %}{{ titulo }}{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+    <div class="bg-white p-6 md:p-8 rounded-lg shadow-lg">
+        <!-- Header -->
+        <div class="flex items-center mb-6">
+            <a href="{% url 'entrenador:nominas_list' %}" 
+               class="text-gray-600 hover:text-gray-800 mr-4">
+                <i class="fas fa-arrow-left text-xl"></i>
+            </a>
+            <h1 class="text-2xl md:text-3xl font-bold text-gray-800">{{ titulo }}</h1>
+        </div>
+
+        <!-- Formulario -->
+        <form method="post" class="space-y-6">
+            {% csrf_token %}
+            
+            {% if form.non_field_errors %}
+            <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
+                {{ form.non_field_errors }}
+            </div>
+            {% endif %}
+
+            <!-- Nombre -->
+            <div>
+                <label for="{{ form.nombre.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-2">
+                    {{ form.nombre.label }}
+                    <span class="text-red-500">*</span>
+                </label>
+                {{ form.nombre }}
+                {% if form.nombre.errors %}
+                <p class="mt-1 text-sm text-red-600">{{ form.nombre.errors.0 }}</p>
+                {% endif %}
+            </div>
+
+            <!-- Grid de 2 columnas -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Categoría -->
+                <div>
+                    <label for="{{ form.categoria.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-2">
+                        {{ form.categoria.label }}
+                        <span class="text-red-500">*</span>
+                    </label>
+                    {{ form.categoria }}
+                    {% if form.categoria.errors %}
+                    <p class="mt-1 text-sm text-red-600">{{ form.categoria.errors.0 }}</p>
+                    {% endif %}
+                </div>
+
+                <!-- Campeonato -->
+                <div>
+                    <label for="{{ form.campeonato.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-2">
+                        {{ form.campeonato.label }}
+                    </label>
+                    {{ form.campeonato }}
+                    {% if form.campeonato.errors %}
+                    <p class="mt-1 text-sm text-red-600">{{ form.campeonato.errors.0 }}</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Fecha de Competencia -->
+            <div>
+                <label for="{{ form.fecha_competencia.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-2">
+                    {{ form.fecha_competencia.label }}
+                </label>
+                {{ form.fecha_competencia }}
+                {% if form.fecha_competencia.errors %}
+                <p class="mt-1 text-sm text-red-600">{{ form.fecha_competencia.errors.0 }}</p>
+                {% endif %}
+            </div>
+
+            <!-- Descripción -->
+            <div>
+                <label for="{{ form.descripcion.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-2">
+                    {{ form.descripcion.label }}
+                </label>
+                {{ form.descripcion }}
+                {% if form.descripcion.errors %}
+                <p class="mt-1 text-sm text-red-600">{{ form.descripcion.errors.0 }}</p>
+                {% endif %}
+            </div>
+
+            <!-- Botones -->
+            <div class="flex flex-col md:flex-row gap-3 pt-4 border-t border-gray-200">
+                <button type="submit" 
+                        class="flex-1 md:flex-none bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-8 rounded-lg transition-colors shadow-md">
+                    <i class="fas fa-save mr-2"></i>{{ boton }}
+                </button>
+                <a href="{% url 'entrenador:nominas_list' %}" 
+                   class="flex-1 md:flex-none bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-3 px-8 rounded-lg transition-colors text-center">
+                    <i class="fas fa-times mr-2"></i>Cancelar
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
